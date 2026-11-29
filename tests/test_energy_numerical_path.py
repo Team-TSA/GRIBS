@@ -514,3 +514,42 @@ def test_n19_a_declared_species_is_not_recorded():
     declared = make_config().energy.condensed.phases[0].species
     path, _ = _undeclared_run(_Cold(1500.0, species=declared))
     assert path.last.undeclared_condensed is None
+
+
+def _T_exit(eps):
+    _p, r = _undeclared_run(_Cold(None), eps)
+    return 2909.0 - r["ve"] ** 2 / (2.0 * 1.2 / 0.2 * R_GAS)
+
+
+@pytest.mark.fast
+def test_n20_the_diagnostic_considers_only_points_inside_the_exit_and_takes_the_highest_pressure():
+    eps = 3.0
+    T_cut_down = 0.5 * (_T_exit(eps) + _T_exit(30.0))          # the species appears only below the exit of eps = 3
+    path, r = _undeclared_run(_Cold(T_cut_down), eps)
+    assert path.last.undeclared_condensed is None                 # (a) downstream of the exit only
+    T_cut_in = 0.5 * (_T_exit(eps) + 2909.0)                      # (b) the species appears inside the exit
+    path, r = _undeclared_run(_Cold(T_cut_in), eps)
+    d = path.last.undeclared_condensed
+    assert d is not None and d["species"] == ["C(gr)"] and d["p_Pa"] >= r["pe"] and d["area_ratio"] <= eps * (1.0 + 1.0e-6)
+    cache = path._exp._cache
+    higher = [p for p in cache if d["p_Pa"] < p <= path.last.p_t and cache[p].status == "ok" and cache[p].region == "single_phase"]
+    assert all(cache[p].T_K >= T_cut_in for p in higher)
+
+
+@pytest.mark.fast
+def test_n21_the_diagnostic_does_not_depend_on_an_earlier_call_with_a_larger_eps():
+    T_cut = 0.5 * (_T_exit(3.0) + 2909.0)
+    settings = dataclasses.replace(DEFAULT_SETTINGS, p_floor_ratio=1.0e-5, T_ladder_K=(300.0, 400.0, 500.0) + _LADDER_REST)
+
+    def run(first):
+        c, path = numeric_path(_Cold(T_cut), settings, p_a=1.0e3, Cd=1.0, eta_thrust=1.0)
+        if first is not None:
+            call(path, c, 2909.0, 5.0e6, first, gamma=1.2)
+        call(path, c, 2909.0, 5.0e6, 3.0, gamma=1.2)
+        return path.last.undeclared_condensed
+
+    fresh, warm = run(None), run(30.0)
+    assert fresh is not None and fresh["species"] == ["C(gr)"]
+    assert warm is not None and fresh["species"] == warm["species"]
+    for k in ("T_K", "p_Pa", "area_ratio"):         # the point is found by a bracket search: equal to the solver tolerance
+        assert warm[k] == pytest.approx(fresh[k], rel=1.0e-8)

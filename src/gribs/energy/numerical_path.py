@@ -339,15 +339,21 @@ class NumericalPath:
             margin = eps - th.G_star / exp.state_at(c.p_a).G
         sep = pe / c.p_a if (ex.choked and c.use_separation and eps > 1.0 and pe < c.sep_ratio * c.p_a) else None
         return _Record(True, nz, margin, th.classification, ex.classification, th.p_t_Pa, pe, sep, x, reason,
-                       undeclared_condensed=self._undeclared_condensed(exp, th))
+                       undeclared_condensed=self._undeclared_condensed(exp, th, pe))
 
-    def _undeclared_condensed(self, exp: Expansion, th: Throat) -> Optional[Dict[str, Any]]:
-        """From the states already computed (the cache of the Expansion and the TP states the watch saw; no provider call)."""
+    def _undeclared_condensed(self, exp: Expansion, th: Throat, p_e: float) -> Optional[Dict[str, Any]]:
+        """Diagnostic of a condensed species that is not declared.
+
+        Definition: among the states already computed (the cache of the Expansion and the TP states the watch saw; no provider
+        call) take those on the supersonic branch inside the exit (p_e <= p <= p_t, i.e. area_ratio <= eps), and return the one
+        with the highest p (the first in the direction of the expansion) whose mass fraction of an undeclared condensed species
+        is > 0: the species names, T_K, p_Pa and area_ratio = G* / G. None when there is none inside the exit. States
+        downstream of the exit are not considered, so the result does not depend on an earlier call with a larger eps."""
         if self._watch is None or not self._watch.found or th.p_t_Pa is None or th.G_star is None:
             return None
         for p in sorted(exp._cache, reverse=True):
             st = exp._cache[p]
-            if p > th.p_t_Pa or st.status != "ok" or st.region != "single_phase":
+            if p > th.p_t_Pa or p < p_e or st.status != "ok" or st.region != "single_phase":
                 continue
             names = self._watch.found.get((st.T_K, p))
             if names:
