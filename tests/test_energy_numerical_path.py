@@ -553,3 +553,15 @@ def test_n21_the_diagnostic_does_not_depend_on_an_earlier_call_with_a_larger_eps
     assert warm is not None and fresh["species"] == warm["species"]
     for k in ("T_K", "p_Pa", "area_ratio"):         # the point is found by a bracket search: equal to the solver tolerance
         assert warm[k] == pytest.approx(fresh[k], rel=1.0e-8)
+
+
+@pytest.mark.fast
+def test_n22_points_downstream_of_the_exit_cached_by_an_earlier_larger_eps_call_do_not_set_the_diagnostic():
+    T_cut = 0.5 * (_T_exit(3.0) + _T_exit(30.0))          # the species appears only downstream of the exit of eps = 3
+    settings = dataclasses.replace(DEFAULT_SETTINGS, p_floor_ratio=1.0e-5, T_ladder_K=(300.0, 400.0, 500.0) + _LADDER_REST)
+    c, path = numeric_path(_Cold(T_cut), settings, p_a=1.0e3, Cd=1.0, eta_thrust=1.0)
+    call(path, c, 2909.0, 5.0e6, 30.0, gamma=1.2)
+    big = path.last.undeclared_condensed
+    assert big is not None and big["species"] == ["C(gr)"]        # the downstream point is in the cache now
+    call(path, c, 2909.0, 5.0e6, 3.0, gamma=1.2)
+    assert path.last.undeclared_condensed is None

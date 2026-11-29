@@ -94,7 +94,8 @@ class _Record:
     gate_reason: str = ""
     #: diagnostic only (no number or message uses it): the first point of the supersonic side (largest p at or below the throat) whose
     #: equilibrium state has a condensed species that the case does not declare with mass fraction > 0:
-    #: {"species": sorted names, "T_K", "p_Pa", "area_ratio": G* / G(p)}; None when there is none
+    #: {"species": sorted names, "T_K", "p_Pa", "area_ratio": G* / G(p)}; None when there is none. The point is chosen among the
+    #: already computed states with p_e <= p <= p_t (not downstream of the exit); it is not the boundary where the species appears
     undeclared_condensed: Optional[Dict[str, Any]] = None
 
 
@@ -348,7 +349,10 @@ class NumericalPath:
         call) take those on the supersonic branch inside the exit (p_e <= p <= p_t, i.e. area_ratio <= eps), and return the one
         with the highest p (the first in the direction of the expansion) whose mass fraction of an undeclared condensed species
         is > 0: the species names, T_K, p_Pa and area_ratio = G* / G. None when there is none inside the exit. States
-        downstream of the exit are not considered, so the result does not depend on an earlier call with a larger eps."""
+        downstream of the exit (p < p_e) are not considered, so the result does not depend on them, also when an earlier call
+        with a larger eps put them in the cache. It does not solve for the boundary where the species appears: the point is
+        one of the already computed ones. When the cache points inside the exit differ with the history of calls, the selected
+        T and p can differ by about the solver tolerance (relative difference about 1e-10 measured in report 404)."""
         if self._watch is None or not self._watch.found or th.p_t_Pa is None or th.G_star is None:
             return None
         for p in sorted(exp._cache, reverse=True):
