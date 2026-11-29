@@ -537,7 +537,13 @@ def test_n20_the_diagnostic_considers_only_points_inside_the_exit_and_takes_the_
 
 
 @pytest.mark.fast
-def test_n21_the_diagnostic_does_not_depend_on_an_earlier_call_with_a_larger_eps():
+def test_n21_undeclared_condensed_matches_within_rel_1e8_after_an_earlier_call_with_a_larger_eps():
+    """The diagnostic of a call at eps 3 agrees with that of a fresh path to rel 1e-8 after an earlier call with eps 30.
+
+    Points downstream of the exit do not enter (see n22). Different cached points inside the exit change T and p by a
+    relative difference of about 1e-10 (report 404), so the comparison is approximate; the tolerance rel=1e-8 is that
+    difference times 100.
+    """
     T_cut = 0.5 * (_T_exit(3.0) + 2909.0)
     settings = dataclasses.replace(DEFAULT_SETTINGS, p_floor_ratio=1.0e-5, T_ladder_K=(300.0, 400.0, 500.0) + _LADDER_REST)
 
