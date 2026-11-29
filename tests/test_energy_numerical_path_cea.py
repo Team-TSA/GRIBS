@@ -83,6 +83,53 @@ def test_c02_g2_eps_2000_exit_and_the_undeclared_condensed_species(chamber):
     assert d is not None and "C(gr)" in d["species"] and d["T_K"] < T_FIRST_NONE
 
 
+@pytest.fixture(scope="module")
+def cea_sp():
+    """The CEA SP solver on the g2 reactants (bundled thermo.lib, same options as the chamber fixture); returns f(s_c, p) -> (T, w_C(gr))."""
+    import numpy as np
+    names, wt = ["NH4CLO4(I)", "C4H6,butadiene"], [86.0, 14.0]
+    module = gribs.thermo.import_official_cea_module()
+    gribs.thermo.pin_bundled_cea_database(module, False)
+    if not hasattr(module, "SP"):
+        pytest.skip("this cea has no SP problem type")
+    reactants = module.Mixture(names)
+    products = module.Mixture(names, products_from_reactants=True)
+    solver = module.EqSolver(products, reactants=reactants, transport=False, ions=False, trace=1.0e-10, insert=[])
+    weights = np.array(wt, dtype=float)
+
+    def solve(s_c, p):
+        sol = module.EqSolution(solver)
+        solver.solve(sol, module.SP, s_c / float(module.R), p / 1.0e5, weights)
+        assert bool(sol.converged)
+        mf = {str(k): float(v) for k, v in dict(sol.mass_fractions).items()}
+        return float(sol.T), mf.get("C(gr)", 0.0)
+    return solve
+
+
+def test_c04_g2_path_matches_the_cea_sp_problem_at_the_eps_2000_exit_and_p_floor(chamber, cea_sp):
+    """Report 407 (run r653), T_ladder_K from 300 K, p_floor_ratio 1e-5: at the same p and s_c the NumericalPath T equals the CEA SP
+    temperature (report 407 section 5: largest relative difference 3.7e-10; tolerance here 1e-8, a factor 27 above) and the C(gr) mass
+    fraction of the TP equilibrium at (T_path, p) equals that of the SP solution (largest 1.1e-8; tolerance 1e-6, a factor 90 above).
+    At the eps = 1000 exit (p_e about 51.74 Pa) both sides have no C(gr).  Golden input, not a real propellant."""
+    prov, B_e, T_c = chamber
+    s_c = prov.tp(T_c, P_C, B_e).entropy_J_per_kgK
+    r, T_e, path = _run(chamber, 2000.0)
+    p_floor = path._exp.p_floor
+    pts = [(r.p_e, T_e), (p_floor, path._exp.state_at(p_floor).T_K)]
+    assert abs(p_floor - 15.0) <= 1.0e-9 * 15.0
+    for p, T_path in pts:
+        T_cea, w_cea = cea_sp(s_c, p)
+        w_path = float(dict(prov.tp(T_path, p, B_e).condensed_mass_fraction).get("C(gr)", 0.0))
+        assert w_cea > 0.0 and w_path > 0.0
+        assert _rel(T_path, T_cea) <= 1.0e-8
+        assert _rel(w_path, w_cea) <= 1.0e-6
+    r1, T_e1, _ = _run(chamber, 1000.0)
+    T_cea1, w_cea1 = cea_sp(s_c, r1.p_e)
+    assert 51.0 < r1.p_e < 52.5
+    assert w_cea1 == 0.0
+    assert float(dict(prov.tp(T_e1, r1.p_e, B_e).condensed_mass_fraction).get("C(gr)", 0.0)) == 0.0
+
+
 def test_c03_g2_eps_1000_exit_temperature_and_no_undeclared_condensed_species(chamber):
     r, T_e, _ = _run(chamber, 1000.0)
     assert _rel(T_e, T_E_1000) <= TOL
