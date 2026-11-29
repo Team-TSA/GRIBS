@@ -4,6 +4,9 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+- `MODEL_LIMITATIONS.md` item 12: range of the numerical nozzle flow fixed by tests (`T_ladder_K` lower end against `p_floor_ratio`, the `undeclared_condensed` diagnostic, g2 agreement with the CEA SP problem).
+
 ### Changed (energy mode)
 
 - `tests/test_energy_numerical_path_cea.py` (test only, skipped without CEA): g2 `NumericalPath` (T_ladder from 300 K, p_floor_ratio 1e-5) against the CEA SP problem at the eps = 2000 exit and p_floor (T within 1e-8, C(gr) mass fraction within 1e-6; report 407 values 3.7e-10 and 1.1e-8) and no C(gr) on both sides at the eps = 1000 exit.
