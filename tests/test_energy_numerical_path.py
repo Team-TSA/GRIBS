@@ -412,6 +412,25 @@ def test_n14_the_separation_warning_is_recorded_when_the_condition_holds_and_not
 
 
 @pytest.mark.fast
+def test_n14b_closed_form_separates_where_numerical_path_stays_choked():
+    """H-27 (ROADMAP item 3, report 419 section 1): the same chamber state, area ratio, p_a and sep_ratio give two regimes.
+
+    The closed form (nozzle_state_from_chamber -> gribs.nozzle._nozzle_flow, nozzle.py:160) sets regime = "separated" when
+    use_separation, eps > 1 and p_e < sep_ratio p_a, and takes the thrust of the separated flow (exit at p_sep, area eps_sep At).
+    The numerical path (numerical_path.py, around lines 334-341) has no separation branch: it keeps regime = "choked" with the full exit
+    area, and only records SEPARATION_WARNING_CODE (test_n14).  This test pins that present difference; it does not say which is right.
+    Only the two regimes and the sign and non-zero of the thrust difference are asserted, no magnitude.  No CEA, no module variable changed.
+    """
+    c, path = numeric_path(Gas(T_m=T_M), p_a=2.0e6, use_separation=True, sep_ratio=0.4)
+    T, p, eps = 3500.0, 5.0e6, 1.7
+    cf = closed(c, T, p, eps)
+    nz, m = call(path, c, T, p, eps)
+    assert path.last.numeric and cf["regime"] == "separated" and nz["regime"] == "choked"
+    diff = nz["F"] - cf["F"]
+    assert diff != 0.0 and diff < 0.0
+
+
+@pytest.mark.fast
 def test_n15_a_throat_at_the_plateau_entry_is_recorded_as_one_warning_with_the_count_and_the_first_time():
     c, path = numeric_path(Gas(T_m=T_M), LADDER_300, p_a=1.0e5, Cd=1.0, eta_thrust=1.0)
     for k in range(3):
