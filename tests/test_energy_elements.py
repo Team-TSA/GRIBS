@@ -130,3 +130,77 @@ def test_f6_the_rows_make_an_element_basis_that_accepts_the_fill_of_the_mixture(
     assert set(weights) == set(FORMULAS)
     for name, wt in WT.items():
         assert weights[name] == pytest.approx(wt / 100.0, abs=1.0e-9)
+
+
+# ---- H-17 (AUTO-20261130-08): origin of the atomic mass table and the paths it enters --------------------------------
+# Where the table is: src/gribs/energy/elements.py:20-24 (ATOMIC_MASS_KG_PER_KMOL, 24 elements); the comment at line 19 and
+# the module docstring at lines 9-10 say "IUPAC standard atomic weights as conventionally tabulated" and "NOT audited against
+# the atomic masses CEA uses internally (held item H-17)".  The code does not name an edition or a year of the IUPAC table;
+# which edition is used cannot be read from the code (the values H 1.00794, C 12.0107, N 14.0067, O 15.9994 are the digits
+# of the 2005-2007 era tables, but the file states no edition).  Which table GRIBS should use is NOT decided here.
+# Where the table enters (grep over src/gribs, the only users of ATOMIC_MASS_KG_PER_KMOL are in elements.py):
+#   check_formulas (elements.py:41, symbol membership), reactant_element_rows (elements.py:53, mass fraction of each element
+#   in a reactant), element_mass_fractions (elements.py:76, via reactant_element_rows).  Callers: energy/config_parse.py:19
+#   (check_formulas), energy/wiring.py:29 (element_mass_fractions, reactant_element_rows).
+# The table does NOT enter any molar mass or R_eff: the chamber R is R_UNIVERSAL / M with M given (energy/wiring.py:79,
+# R_UNIVERSAL = 8314.51 J/(kmol K) at src/gribs/constants.py:72) or taken from CEA (EqSolution.M).  No function of src/gribs
+# returns a molar mass from the table; the sum n_i M_i below is computed in the test.
+EXPECTED_ATOMIC_MASS = {
+    "H": 1.00794, "Li": 6.941, "B": 10.811, "C": 12.0107, "N": 14.0067, "O": 15.9994, "F": 18.9984, "Na": 22.9898,
+    "Mg": 24.305, "Al": 26.9815, "Si": 28.0855, "P": 30.9738, "S": 32.065, "Cl": 35.453, "K": 39.0983, "Ca": 40.078,
+    "Ti": 47.867, "Fe": 55.845, "Co": 58.9332, "Cu": 63.546, "Zn": 65.38, "Sr": 87.62, "Zr": 91.224, "Ba": 137.327,
+}
+SPECIES = {"H2O": {"H": 2, "O": 1}, "CO2": {"C": 1, "O": 2}, "AL2O3(a)": {"Al": 2, "O": 3}}
+
+
+@pytest.mark.fast
+def test_h17_a_the_atomic_mass_table_equals_the_recorded_values_exactly():
+    assert dict(ATOMIC_MASS_KG_PER_KMOL) == EXPECTED_ATOMIC_MASS
+
+
+@pytest.mark.fast
+def test_h17_b_the_table_enters_only_through_the_element_mass_fractions_and_equals_the_hand_sum():
+    """reactant_element_rows(formula)[e] = n_e M_e / sum(n_i M_i) with M_i from the table, rel 1e-12.  No molar mass or R_eff
+    is returned from the table in src/gribs (see the comment above); R_u = 8314.51 at src/gribs/constants.py:72 is divided
+    by an M that is given or comes from CEA (energy/wiring.py:79), so no R_u/M relation of the table is asserted."""
+    for name, formula in SPECIES.items():
+        molar_mass = sum(n * EXPECTED_ATOMIC_MASS[e] for e, n in formula.items())
+        row = reactant_element_rows({name: formula})[name]
+        assert set(row) == set(formula)
+        for e, n in formula.items():
+            assert row[e] == pytest.approx(n * EXPECTED_ATOMIC_MASS[e] / molar_mass, rel=1.0e-12)
+
+
+# GRIBS sum n_i M_i versus the molar mass CEA holds for the species (cea 3.3.x bundled thermo.lib, opened as in
+# gribs.thermo.pin_bundled_cea_database; M_CEA = 1 / weights_to_moles([1]) of a one-species Mixture).  Recorded relative
+# differences (GRIBS - CEA) / CEA; no tolerance is judged here.
+RECORDED_MOLAR_MASS = {  # name: (GRIBS sum n_i M_i, CEA M, (GRIBS - CEA) / CEA), measured with pytest -s
+    "H2O": (18.01528, 18.01528, 0.0),
+    "CO2": (44.0095, 44.0095, 0.0),
+    "AL2O3(a)": (101.96119999999999, 101.961276, -7.453810209973285e-07),
+}
+
+
+def _cea_species_molar_mass(cea, name):
+    import numpy
+    return 1.0 / float(cea.Mixture([name]).weights_to_moles(numpy.array([1.0]))[0])
+
+
+@pytest.mark.fast
+def test_h17_c_the_difference_to_the_cea_species_molar_mass_equals_the_recorded_values():
+    """Records the relative difference of sum n_i M_i (elements.py table) to the molar mass of the CEA species; the values are
+    in RECORDED_MOLAR_MASS: H2O 0.0 (18.01528 both), CO2 0.0 (44.0095 both), AL2O3(a) -7.4538e-07 (101.9612 vs 101.961276).
+    Which atomic mass table GRIBS should use is not decided here.  Skipped when the cea package or its bundled database cannot be opened."""
+    import gribs.thermo as thermo
+    try:
+        cea = thermo.import_cea_without_auto_init()
+        thermo.pin_bundled_cea_database(cea, transport=False)
+    except Exception as exc:  # the package or the database is not available in this environment
+        pytest.skip(f"CEA not readable: {exc!r}")
+    measured = {name: _cea_species_molar_mass(cea, name) for name in SPECIES}
+    for name, formula in SPECIES.items():
+        gribs_m = sum(n * EXPECTED_ATOMIC_MASS[e] for e, n in formula.items())
+        recorded = RECORDED_MOLAR_MASS[name]
+        assert gribs_m == pytest.approx(recorded[0], rel=1.0e-12)
+        assert measured[name] == pytest.approx(recorded[1], rel=1.0e-6)
+        assert (gribs_m - measured[name]) / measured[name] == pytest.approx(recorded[2], rel=1.0e-6, abs=1.0e-12)
