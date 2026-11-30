@@ -227,6 +227,25 @@ def test_l03_a_mismatch_of_l_input_and_l_calc_is_rejected_at_t0_with_exit_code_4
 
 
 @pytest.mark.integration
+def test_l03c_h22_tolerance_is_a_config_value_and_the_mismatch_message_carries_the_two_values_and_the_tolerance():
+    """H-22 pin (behaviour unchanged).  There is no tolerance constant in src/gribs: the tolerance is the required config value
+    energy_model.condensed.latent_heat_check_tolerance_rel (src/gribs/energy/recovery.py:249, test |L_calc - L_input| <= tol max(|L_input|,
+    |L_calc|) at recovery.py:257; the check of its presence and sign at energy_validation.py:96-107).  The basis of a value of the
+    tolerance is not decided (H-22).  With h_liquid = -1.48e7 the relative difference is 1/6: tol = 1/3 (2 x the difference) is
+    accepted, tol = 1/12 (0.5 x the difference) is rejected with LatentHeatMismatchError whose message holds both L values."""
+    diff = 1.0 / 6.0
+    _, inside = run(2.0 * diff, h_liquid=-1.48e7)
+    rec = inside["latent_heat_check"][0]
+    assert rec["accepted"] is True and rec["tolerance_rel"] == 2.0 * diff
+    with pytest.raises(LatentHeatMismatchError) as info:
+        run(0.5 * diff, h_liquid=-1.48e7)
+    text = str(info.value)
+    for part in (repr(rec["L_input_J_per_kg"]), repr(rec["L_calc_J_per_kg"]), "tolerance latent_heat_check_tolerance_rel = " + repr(0.5 * diff),
+                 "'OX(s)'", "'OX(L)'", "T_m = 7000 K"):
+        assert part in text, (part, text)
+
+
+@pytest.mark.integration
 def test_l03b_l_calc_that_cannot_be_computed_is_exit_code_4_and_the_config_check_does_not_run_it(tmp_path, capsys):
     """The analytic reference_constant backend has no condensed phase, so with a declared transition y_liq does not increase across
     T_m and L_calc is undefined (a real condition, through run_energy_case).  The configuration check (gribs.config.validate, which
