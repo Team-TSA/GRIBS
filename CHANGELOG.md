@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Documentation
 - `MODEL_LIMITATIONS.md` item 12: range of the numerical nozzle flow fixed by tests (`T_ladder_K` lower end against `p_floor_ratio`, the `undeclared_condensed` diagnostic, g2 agreement with the CEA SP problem).
+- `MODEL_LIMITATIONS.md` item 12 (a): the `StateRecoveryError` for a `T_ladder_K` lower end above the isentrope temperature at `p_floor` is stated as raised at the first call of the flow (as in `test_n05e`), not at its setup.
 
 ### Changed (energy mode)
 
