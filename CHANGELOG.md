@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Documentation
+- `MODEL_LIMITATIONS.md` energy mode item 13: the atomic mass table and its paths with the recorded difference to the CEA species molar mass (H-17, `test_h17_a/b/c`), and the latent heat check tolerance as a configuration value with the behaviour at and beyond it (H-22, `test_l03c`, `test_l05`).
 - `MODEL_LIMITATIONS.md` item 12: (d) now reads "within 1e-6 relative of `T_m`" as `recovery.py` tests it; added (e) the regime and thrust of the closed form and the numerical path at a separated state (H-27, `test_n14`, `test_n14b`) and (f) the pressure in the burn surface inflow (H-23, `test_hf_h23_...`).
 - `MODEL_LIMITATIONS.md` item 12: range of the numerical nozzle flow fixed by tests (`T_ladder_K` lower end against `p_floor_ratio`, the `undeclared_condensed` diagnostic, g2 agreement with the CEA SP problem).
 - `MODEL_LIMITATIONS.md` item 12 (a): the `StateRecoveryError` for a `T_ladder_K` lower end above the isentrope temperature at `p_floor` is stated as raised at the first call of the flow (as in `test_n05e`), not at its setup.
