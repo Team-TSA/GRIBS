@@ -1,0 +1,102 @@
+"""H-26 (ROADMAP item 2): the closed form and the numerical path at the same chamber state of the golden g2 propellant, single phase.
+
+The values below are RECORDED values of what the code returns on 2026-11-30 (CEA 3.3.4 bundled thermo.lib); the test pins them at relative
+1e-6 and does not change any behaviour.  Chamber: p_c = 1.5 MPa, HP equilibrium of the g2 reactants (NH4ClO4 86 wt%, C4H6 14 wt%) at
+298.15 K; area ratio eps = 10 and p_a = 1 kPa (choked).  Without the official cea package the module is skipped.
+
+Where the values come from:
+  * closed form: gribs.energy.nozzle_from_state.nozzle_state_from_chamber (src/gribs/energy/nozzle_from_state.py:22) with the gamma_s
+    and R_eff of the chamber state (CEATPProvider.tp / .derived, src/gribs/energy/cea_tp.py:257); it returns p_e, Me and v_e from
+    gribs.nozzle._nozzle_flow (src/gribs/nozzle.py:143).  That dict has no T_e; T_e,closed is taken from the returned values through the
+    relation the body uses for v_e (nozzle.py:157), T_e = v_e^2 / (gamma_s R_eff Me^2), and no isentropic formula is written here.
+  * numerical path: NumericalPath._numerical (src/gribs/energy/numerical_path.py:309) with DEFAULT_SETTINGS (grid, continuation,
+    tolerances unchanged); p_e is the record's pe and T_e is Expansion.state_at(p_e).T_K (src/gribs/energy/isentrope_flow.py:114).
+  * gamma_s on the path: CEATPProvider.tp(T, p).gamma_s at the chamber, the throat and the exit of the path.
+  * single phase: the condensed mass fraction of the TP equilibrium is 0 at the chamber and at every cached state of the Expansion
+    between p_e and p_0 (not decided from the declared species).
+The cause of the difference (whether it is the change of gamma_s along the path) is not decided by this test (H-26).
+"""
+import json
+from pathlib import Path
+
+import pytest
+
+import gribs.thermo
+
+cea = pytest.importorskip("cea")
+
+from gribs.energy.cea_tp import CEATPProvider  # noqa: E402
+from gribs.energy.elements import element_mass_fractions  # noqa: E402
+from gribs.energy.nozzle_from_state import nozzle_state_from_chamber  # noqa: E402
+from gribs.energy.numerical_path import DEFAULT_SETTINGS  # noqa: E402
+from test_energy_numerical_path import NOT_PLATEAU, numeric_path  # noqa: E402
+from test_energy_run_outputs import FORMULAS  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+G2 = ROOT / "cases" / "golden" / "g2_single_phase_cea.json"
+P_C, AT, EPS, P_A = 1.5e6, 1.0e-3, 10.0, 1.0e3
+TOL = 1.0e-6
+
+# (p_e,num - p_e,closed) / p_e,num = -0.1771 and the same form for T_e = -0.1671: the closed form is above the numerical path.
+RECORD = dict(
+    T_c=2909.009889448683,
+    p_e_closed=21111.91963498231, T_e_closed=1626.0196463111477,
+    p_e_num=17935.93955640513, T_e_num=1393.2324410484748,
+    rel_p_e=-0.17707352707056828, rel_T_e=-0.16708425558013076,
+    gamma_chamber=1.1579913925279293, gamma_throat=1.1687779222185783, gamma_exit=1.2365171537993165,
+    p_t_num=855540.5539599119,
+)
+
+
+@pytest.fixture(scope="module")
+def values():
+    import numpy as np
+    doc = json.loads(G2.read_text(encoding="utf-8"))
+    reactants_doc = doc["propellant"]["reactants"]
+    names = [r["name"] for r in reactants_doc]
+    wt = [float(r["wt_percent"]) for r in reactants_doc]
+    assert names == list(FORMULAS) and wt == [86.0, 14.0]
+    elements = element_mass_fractions(dict(zip(names, wt)), FORMULAS)
+    B_e = {e: 2.0 * f for e, f in elements.items()}
+    module = gribs.thermo.import_official_cea_module()
+    gribs.thermo.pin_bundled_cea_database(module, False)
+    reactants = module.Mixture(names)
+    products = module.Mixture(names, products_from_reactants=True)
+    solver = module.EqSolver(products, reactants=reactants, transport=False, ions=False, trace=1.0e-10, insert=[])
+    solution = module.EqSolution(solver)
+    weights = np.array(wt, dtype=float)
+    h_c = float(reactants.calc_property(module.ENTHALPY, weights, np.array([298.15] * 2)))
+    solver.solve(solution, module.HP, h_c / float(module.R), P_C / 1.0e5, weights)
+    assert bool(solution.converged)
+    T_c = float(solution.T)
+    prov = CEATPProvider(names, wt, elements)
+
+    c, path = numeric_path(prov, DEFAULT_SETTINGS, p_a=P_A, Cd=1.0, eta_thrust=1.0)
+    r = path._numerical(NOT_PLATEAU, P_C, T_c, 1.0, AT, EPS * AT, c, B_e, (T_c, P_C, EPS), None, "test")
+    assert r.numeric
+    exp = path._exp
+    T_t, T_e = exp.state_at(r.p_t).T_K, exp.state_at(r.p_e).T_K
+
+    ch = prov.tp(T_c, P_C, B_e)
+    R_eff = prov.derived(T_c, P_C, B_e)["R_eff"]
+    cl = nozzle_state_from_chamber(P_C, T_c, R_eff, ch.gamma_s, 1.0, AT, EPS * AT, c)
+    assert cl["regime"] == "choked"
+    T_e_closed = cl["ve"] ** 2 / (ch.gamma_s * R_eff * cl["Me"] ** 2)
+
+    path_points = [(T_c, P_C)] + [(s.T_K, p) for p, s in sorted(exp._cache.items()) if r.p_e <= p <= P_C and s.status == "ok"]
+    condensed = [sum(prov.tp(T, p, B_e).condensed_mass_fraction.values()) for T, p in path_points]
+    return dict(
+        n_path_points=len(path_points), max_condensed_mass_fraction=max(condensed),
+        p_e_closed=cl["pe"], T_e_closed=T_e_closed, p_e_num=r.p_e, T_e_num=T_e,
+        rel_p_e=(r.p_e - cl["pe"]) / r.p_e, rel_T_e=(T_e - T_e_closed) / T_e,
+        gamma_chamber=ch.gamma_s, gamma_throat=prov.tp(T_t, r.p_t, B_e).gamma_s, gamma_exit=prov.tp(T_e, r.p_e, B_e).gamma_s,
+        p_t_num=r.p_t, T_c=T_c)
+
+
+def test_h26_g2_closed_form_vs_numerical_path_single_phase(values):
+    """Recorded 2026-11-30 (see the module docstring for the source of each value).  The cause of the difference between the closed
+    form and the numerical path is not decided by this test (H-26)."""
+    assert values["max_condensed_mass_fraction"] == 0.0 and values["n_path_points"] >= 3
+    for key, recorded in RECORD.items():
+        assert values[key] == pytest.approx(recorded, rel=TOL), key
+    assert set(values) - {"n_path_points", "max_condensed_mass_fraction"} == set(RECORD)
