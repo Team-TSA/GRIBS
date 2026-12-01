@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Documentation
+- `MODEL_LIMITATIONS.md` energy mode item 18: `h_s` of the burn surface inflow takes no pressure and the form "a" inflow at 1e6, 5e6 and 1e7 Pa (H-23, `test_energy_h23_inflow_hs_pressure.py`), and the atomic mass table against CEA molar masses (relative differences H2O −1.2824e-07, HCL −4.4408e-07, CL2 −1.9443e-04; mean atom mass of AP/Al/C4H6 −7.0115e-08; H-17, `test_energy_h17_atomic_weights.py`).
 - `MODEL_LIMITATIONS.md` energy mode item 17: the closed form and the numerical path at p_a = 2.0e6 and 1.0e5 Pa (regime, p_e, thrust, warning; H-27, `test_h27_regime_pe_and_thrust_of_the_two_paths`) and the line numbers of the H-24 stop in `recovery.py` and `energy_integrator.py`; the AUTO-20261201-21 test extension was reverted, so no new H-24 value is added.
 - `MODEL_LIMITATIONS.md` energy mode item 16 (b): the CEA results across the Al2O3 solid-liquid switch with a new and a reused `EqSolution` (reused path: `RuntimeError` in S, L, S and γ_s 0.99938 to 0.99946 after a switch against 1.1795 to 1.1869; provider path: differences 0), `tests/test_energy_h20b_al2o3_phase_switch.py` (H-20 (b)).
 - `MODEL_LIMITATIONS.md` energy mode item 16: results of the numerical path for isentropes with two G maxima, the exit at a G minimum and mdot against the back pressure (H-25 (2), `test_m01`–`test_m09`), and the history dependence of CEA results (H-20 (b), `test_energy_h20b_cea_history.py`); item 15 (c) labels (a)(b) are now (c-1)(c-2).
