@@ -1,96 +1,92 @@
-"""H-24 (ROADMAP item 5): what the user is shown when the energy recovery stops at a phase transition that is not declared.
+"""H-24 (ROADMAP 3-5): the present behaviour when a condensed species has a melting plateau that is not declared (a record, not a requirement).
 
-Pins the CURRENT behaviour only (nothing is changed by this file).  Synthetic provider, no CEA.
+The chemistry is the SYNTHETIC provider of test_energy_plateau_integration.py (assumed inputs, not data): one condensed species OX,
+solid below T_m = 2000 K and liquid above, so the energy residual of the recovery jumps at T = 2000 K.  Recorded here:
 
-Where it stops: gribs/energy/recovery.py, _Solver.solve_from, the raise after the loop over `self.cond.transitions`
-(recovery.py:206-208): the energy residual jumps at the root T and no declared transition has T_m within 1e-6 relative of T.
-The exception type is NoRootOutsidePlateauError (a StateRecoveryError, a GribsError; exceptions.py:10).  The message is
-    "the energy residual jumps at T = <T:.10g> K, where no phase transition is declared (a transition needs T_m and the data of
-     both phases in energy_model.condensed)".
-Contents of the message today:
-  - exception type: NoRootOutsidePlateauError                                     (pinned below)
-  - T of the stop (.10g, K): included                                             (pinned below)
-  - species name: the current message does not include it
-  - p: the current message does not include it
-  - time t: the current message does not include it (the recovery has no time argument; gribs/simulation/energy_integrator.py
-    does not wrap the exception)
-The command line (EnergyOutcome.write_and_report, energy_postprocess.py:167) prints
-"Simulation failed: NoRootOutsidePlateauError: <message>" to stderr and returns EXIT_CODE_SIMULATION = 4  (pinned below).
-Items that the message does not contain are not pinned in either direction; what to add is a decision of the people.
+* declared transition (the control): the run goes through the plateau and burns out;
+* the solid and the liquid of one species in the phase table without the transition: rejected by the configuration check before any
+  run (energy_validation.py:41 raises, :70 is the caller; ConfigurationError, exit code 2 by test_energy_exit_codes x12);
+* only the solid in the phase table and no transition (passes the configuration check): the run stops inside the recovery,
+  recovery.py:206 (_Solver.solve_from), NoRootOutsidePlateauError (exceptions.py:10, a StateRecoveryError, a GribsError), raised from
+  the right-hand side of the integration (energy_integrator.py:88 recover -> recovery.py:284 recover_state).  Nothing wraps it on the
+  way up (run_model_energy lets it out); the command line ends with code 4 (EnergyOutcome.write_and_report, as x12 for an error
+  that is not a ConfigurationError or a ThermochemistryError).
+The message carries T (to 10 significant digits) and no species name, no time, no p.  Which of these the user should be shown is not
+decided here.  No assignment and no monkeypatch.
 """
-import dataclasses
-import re
+import copy
+import sys
+from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
-from gribs.constants import R_UNIVERSAL
-from gribs.energy.config_model import CondensedData, CondensedPhaseSpec, RecoverySettings
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gribs.config
+import gribs.config.loader
+import gribs.simulation.energy_integrator as ei
+import gribs.simulation.energy_postprocess as ep
+import test_energy_plateau_integration as P
+from gribs.config import Config
 from gribs.energy.exceptions import NoRootOutsidePlateauError, StateRecoveryError
-from gribs.energy.provider import TPState
-from gribs.energy.recovery import recover_state
-from gribs.errors import GribsError
-from gribs.simulation.energy_postprocess import EXIT_CODE_SIMULATION, EnergyOutcome
+from gribs.errors import ConfigurationError, GribsError
 
-RU, M = R_UNIVERSAL, 1.0
-B_E = {"X": M}
-T_JUMP = 2327.0
-SOLID = CondensedPhaseSpec("OX(s)", "solid", 3990.0, 1300.0, -1.6e7, 298.15)
-LIQUID = CondensedPhaseSpec("OX(L)", "liquid", 3000.0, 1300.0, -1.5e7, 298.15)
-NO_TRANSITION = CondensedData("neglected", (SOLID, LIQUID), ())
-RECOVERY = RecoverySettings(phase_fraction_tolerance=1.0e-6, root_tolerance=1.0e-10, plateau_edge_tolerance=1.0e-6)
-YG, MG, CV_G, U_G0 = 0.6, 28.0, 900.0, -3.0e6
-V_FREE = M * (YG / MG) * RU * T_JUMP / 3.0e6
+MESSAGE = ("the energy residual jumps at T = 2000 K, where no phase transition is declared (a transition needs "
+           "T_m and the data of both phases in energy_model.condensed)")
+SOLID = {"species": "OX(s)", "phase": "solid", "density_kg_m3": 3990.0}
+LIQUID = {"species": "OX(L)", "phase": "liquid", "density_kg_m3": 3000.0}
 
 
-def _h(phase, T):
-    return phase.enthalpy_reference_J_kg + phase.cp_J_kgK * (T - phase.reference_temperature_K)
+def run(phases, transitions):
+    energy = copy.deepcopy(P.ENERGY)
+    if phases is not None:                       # None: the declared configuration of the plateau test, unchanged
+        energy["condensed"] = {"volume": "neglected", "phases": phases, "transitions": []}
+    c0 = gribs.config.loader.configuration_from_document(
+        {**P.G1, "two_phase_model": {**P.G1["two_phase_model"], "mode": "homogeneous_equilibrium"}, "energy_model": energy}).config
+    sub = type("ConfigWithEnergy", (Config,), {"energy": c0.energy})
+    c = sub(**{**asdict(c0), "rtol": 1.0e-8, "R_p": 0.0045, "t_max": 1.0, "blowdown": True, "blowdown_tmax": 0.3,
+               "max_step_blow": 0.005})
+    return ei.run_model_energy(c, ei.EnergyRunInputs(provider=P.PlateauProvider(), element_fractions=P.FRACTIONS))
 
 
-@dataclasses.dataclass(frozen=True)
-class Melting:
-    """Ideal gas plus one condensed species that is solid below T_JUMP and liquid above (a jump of the energy at T_JUMP)."""
-
-    def tp(self, T, p, B_e):
-        phase = LIQUID if T > T_JUMP else SOLID
-        yc = 1.0 - YG
-        u = YG * (U_G0 + CV_G * (T - 300.0)) + yc * _h(phase, T)
-        return TPState(u_J_per_kg=u, n_gas_per_kg=YG / MG, Yg=YG, condensed_mass_fraction={phase.species: yc})
+@pytest.mark.integration
+def test_h24_a_declared_transition_runs_through_the_plateau_and_burns_out():
+    result = run(None, [])
+    assert result["stop_burn"] == "burnout" and result["sol_blow"] is not None
 
 
-def _centre_energy():
-    from gribs.energy import recovery
-    s = recovery._Solver(0.0, V_FREE, B_E, Melting(), NO_TRANSITION, RECOVERY)
-    return 0.5 * (s.residual(T_JUMP * (1 - 1e-6)) + s.residual(T_JUMP * (1 + 1e-6)))
+@pytest.mark.fast
+def test_h24_a_solid_and_a_liquid_of_one_species_without_the_transition_are_rejected_by_the_configuration_check():
+    with pytest.raises(ConfigurationError) as info:
+        run([SOLID, LIQUID], [])
+    message = str(info.value)
+    assert message.startswith("E_ENERGY_UNDECLARED_PHASE_TRANSITION: energy_model.condensed: the solid 'OX(s)' and the liquid "
+                              "'OX(L)' of one species need exactly one declared transition, found 0. Rule: ")
+    assert "'OX(s)'" in message and "'OX(L)'" in message                     # the species names are in the message
+    assert "T = " not in message and " K" not in message and "2000" not in message   # no temperature; no time; no pressure
 
 
-def _stop():
+@pytest.mark.integration
+def test_h24_an_undeclared_plateau_stops_the_run_in_the_recovery_with_a_message_that_has_T_only():
     with pytest.raises(NoRootOutsidePlateauError) as info:
-        recover_state(_centre_energy(), V_FREE, B_E, Melting(), NO_TRANSITION, RECOVERY,
-                      T_search_K=(300.0, 6000.0), starts_K=(600.0, 1500.0, 3500.0, 5000.0))
-    return info.value
+        run([SOLID], [])
+    error = info.value
+    assert type(error) is NoRootOutsidePlateauError and isinstance(error, StateRecoveryError) and isinstance(error, GribsError)
+    assert not isinstance(error, ConfigurationError)
+    assert str(error) == MESSAGE
+    assert "T = 2000 K" in str(error)                                        # contained: the temperature
+    for absent in ("OX", "OX(s)", "OX(L)", "t = ", "time", " p = ", "Pa", "p ="):   # not contained: species, time, p
+        assert absent not in str(error), absent
+    assert error.__cause__ is None and error.__context__ is None             # nothing is chained to it
 
 
-@pytest.mark.fast
-def test_h24_a_the_stop_is_a_NoRootOutsidePlateauError_of_the_error_hierarchy():
-    exc = _stop()
-    assert type(exc) is NoRootOutsidePlateauError
-    assert isinstance(exc, StateRecoveryError) and isinstance(exc, GribsError)
-
-
-@pytest.mark.fast
-def test_h24_b_the_message_names_the_undeclared_state_and_contains_T():
-    msg = str(_stop())
-    assert "no phase transition is declared" in msg
-    assert "energy_model.condensed" in msg
-    m = re.search(r"jumps at T = (\S+) K", msg)
-    assert m is not None
-    assert float(m.group(1)) == pytest.approx(T_JUMP, rel=1e-6)
-
-
-@pytest.mark.fast
-def test_h24_c_the_command_line_prints_type_and_message_and_returns_code_4(capsys, tmp_path):
-    exc = _stop()
-    code = EnergyOutcome(error=exc).write_and_report(tmp_path, {}, {})
-    assert code == EXIT_CODE_SIMULATION == 4
+@pytest.mark.integration
+def test_h24_the_command_line_outcome_of_the_stopped_run_is_exit_code_4(tmp_path, capsys):
+    with pytest.raises(NoRootOutsidePlateauError) as info:
+        run([SOLID], [])
+    outcome = ep.EnergyOutcome(error=info.value)
+    assert outcome.unexpected is False
+    assert outcome.write_and_report(tmp_path / "unused", {}, {}) == 4
     err = capsys.readouterr().err
-    assert err == f"Simulation failed: NoRootOutsidePlateauError: {exc}\n"
+    assert "T = 2000 K" in err and "no phase transition is declared" in err
+    assert "OX" not in err and "Traceback" not in err and not (tmp_path / "unused").exists()
