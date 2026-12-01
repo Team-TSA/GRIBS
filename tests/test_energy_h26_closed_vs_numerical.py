@@ -14,6 +14,8 @@ Where the values come from:
   * gamma_s on the path: CEATPProvider.tp(T, p).gamma_s at the chamber, the throat and the exit of the path.
   * single phase: the condensed mass fraction of the TP equilibrium is 0 at the chamber and at every cached state of the Expansion
     between p_e and p_0 (not decided from the declared species).
+The tolerance rel 1e-6 is for reproducing the recorded numbers; it is not a physical tolerance.  v_e, G* = mdot/At and c* = p_c At/mdot
+(Cd = 1) of both paths are also pinned (relative difference (numerical - closed)/closed); which of the two paths is correct is not decided.
 The cause of the difference (whether it is the change of gamma_s along the path) is not decided by this test (H-26).
 """
 import json
@@ -45,6 +47,10 @@ RECORD = dict(
     rel_p_e=-0.17707352707056828, rel_T_e=-0.16708425558013076,
     gamma_chamber=1.1579913925279293, gamma_throat=1.1687779222185783, gamma_exit=1.2365171537993165,
     p_t_num=855540.5539599119,
+    ve_closed=2527.059486751483, ve_num=2505.561670028754, rel_ve=-0.008507048146446268,
+    # G* = mdot / At, c* = p_c At / mdot (Cd = 1); mdot of the closed form is nozzle.py:152, of the numerical path the 'mdot' of its nz dict
+    G_star_closed=966.2994308052737, G_star_num=967.9855414564137, rel_G_star=0.0017449152895959582,
+    c_star_closed=1552.3138606735622, c_star_num=1549.6099226266613, rel_c_star=-0.0017418758637687281,
 )
 
 
@@ -90,7 +96,11 @@ def values():
         p_e_closed=cl["pe"], T_e_closed=T_e_closed, p_e_num=r.p_e, T_e_num=T_e,
         rel_p_e=(r.p_e - cl["pe"]) / r.p_e, rel_T_e=(T_e - T_e_closed) / T_e,
         gamma_chamber=ch.gamma_s, gamma_throat=prov.tp(T_t, r.p_t, B_e).gamma_s, gamma_exit=prov.tp(T_e, r.p_e, B_e).gamma_s,
-        p_t_num=r.p_t, T_c=T_c)
+        p_t_num=r.p_t, T_c=T_c,
+        ve_closed=cl["ve"], ve_num=r.nz["ve"], rel_ve=(r.nz["ve"] - cl["ve"]) / cl["ve"],
+        G_star_closed=cl["mdot"] / AT, G_star_num=r.nz["mdot"] / AT, rel_G_star=(r.nz["mdot"] - cl["mdot"]) / cl["mdot"],
+        c_star_closed=P_C * AT / cl["mdot"], c_star_num=P_C * AT / r.nz["mdot"],
+        rel_c_star=(P_C * AT / r.nz["mdot"] - P_C * AT / cl["mdot"]) / (P_C * AT / cl["mdot"]))
 
 
 def test_h26_g2_closed_form_vs_numerical_path_single_phase(values):
