@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Documentation
+- `MODEL_LIMITATIONS.md` energy mode item 16 (b): the CEA results across the Al2O3 solid-liquid switch with a new and a reused `EqSolution` (reused path: `RuntimeError` in S, L, S and γ_s 0.99938 to 0.99946 after a switch against 1.1795 to 1.1869; provider path: differences 0), `tests/test_energy_h20b_al2o3_phase_switch.py` (H-20 (b)).
 - `MODEL_LIMITATIONS.md` energy mode item 16: results of the numerical path for isentropes with two G maxima, the exit at a G minimum and mdot against the back pressure (H-25 (2), `test_m01`–`test_m09`), and the history dependence of CEA results (H-20 (b), `test_energy_h20b_cea_history.py`); item 15 (c) labels (a)(b) are now (c-1)(c-2).
 - `MODEL_LIMITATIONS.md` energy mode item 14: the closed form and the numerical path at one single-phase g2 state (p_c = 1.5 MPa, eps = 10, p_a = 1 kPa), with the relative differences of p_e (−0.1771) and T_e (−0.1671), γ_s at the chamber, throat and exit (1.158, 1.169, 1.237) and the conditions of the switch in `numerical_path.py` (H-26, `test_h26_g2_closed_form_vs_numerical_path_single_phase`).
 - `MODEL_LIMITATIONS.md` energy mode item 13: the atomic mass table and its paths with the recorded difference to the CEA species molar mass (H-17, `test_h17_a/b/c`), and the latent heat check tolerance as a configuration value with the behaviour at and beyond it (H-22, `test_l03c`, `test_l05`).
