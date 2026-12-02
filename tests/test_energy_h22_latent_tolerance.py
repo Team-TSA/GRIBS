@@ -3,13 +3,14 @@
 There is no tolerance constant in src/gribs.  The tolerance is the required config value
 energy_model.condensed.latent_heat_check_tolerance_rel; the test is |L_calc - L_input| <= tol max(|L_input|, |L_calc|)
 (src/gribs/energy/recovery.py:257), a miss raises LatentHeatMismatchError (recovery.py:258-262), a value <= 0 is a ConfigurationError
-(src/gribs/energy/energy_validation.py:105-107).  test_energy_latent_heat_check.py:230-245 pins 2x and 0.5x of the relative difference;
+(src/gribs/energy/energy_validation.py:105-107).  test_energy_latent_heat_check.py:146-162 pins 2x and 0.5x of the relative difference;
 this file pins 1 +- 1e-6 of it (the relative difference of h_liquid = -1.48e7 against the synthetic plateau is 1/6).
 The values are recorded, not judged.  No monkeypatch, no assignment."""
 import pytest
 
 from gribs.energy.exceptions import LatentHeatMismatchError
-from test_energy_latent_heat_check import run
+
+from _latent_heat_helpers import run  # isort: skip
 
 H_LIQUID = -1.48e7                                                  # L_input = 1.2e6 J/kg against the provider's plateau of ~1.0e6
 EPS = 1.0e-6
