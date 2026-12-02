@@ -19,6 +19,14 @@ Paths: (i) a new object, (ii) right after the far state, (iii) the same state tw
 (i) a new EqSolution, (ii) the EqSolution that has just solved the far state, (iii) the EqSolution that has just solved the same state.
 Quantities: T, M_CEA (EqSolution.M), gamma_s, the total condensed mass fraction; the value is |x - x_(i)| / |x_(i)|.
 Without the official cea package the module is skipped.
+
+Added by AUTO-20261202-16 (test_provider_history_hot_and_cold_predecessor_gives_identical_state, provider / TP only):
+  Targets: condensed_phase = (3000 K, 3.0e6 Pa, condensed phases present) and single_phase = (4500 K, 3.0e6 Pa, no condensed phase).
+  Predecessor states: HOT = (4500 K, 1.0e7 Pa) and COLD = (1800 K, 1.0e4 Pa), each solved on the same provider just before the target.
+  Quantities compared with a fresh provider: T_K, R_eff (prov.derived()["R_eff"]), gamma_s, Yg and the mass fraction of each condensed
+  phase; the value is |x - x_fresh| / |x_fresh| and the tolerance is abs 1.0e-12 around 0.
+  Why no carry-over is expected (source lines read on 2026-12-02): cea_tp.py:215 builds a NEW EqSolution per call, cea_tp.py:216
+  passes no initial estimate to solve, cea_tp.py:244 skips the cache when cache=None.  Values of the asserts are unchanged.
 """
 import pytest
 
