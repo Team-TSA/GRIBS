@@ -254,6 +254,22 @@ def test_n05g_the_exit_does_not_depend_on_the_lower_end_of_the_ladder_when_all_l
 
 
 @pytest.mark.fast
+def test_n06b_the_gate_boundary_at_t_stag_equal_to_t_m_is_closed_form_and_the_next_float_above_is_not():
+    """_decide: `if not T_stag > Tm` -> "T_stag <= T_m" (closed form); the next float above T_m passes this gate and is judged by x
+    (eps = 1.7 gives x < -band here, as in n06).  The decision is read from path.last.gate_reason; the flow of the upper state is not
+    asserted (synthetic ideal gas)."""
+    c, path = numeric_path(Gas(T_m=T_M), p_a=1.0e5)
+    p = 5.0e6
+    nz, m = call(path, c, T_M, p, 1.7)
+    assert path.last.gate_reason == "T_stag <= T_m" and not path.last.numeric and nz == closed(c, T_M, p, 1.7) and m is None
+    c, path = numeric_path(Gas(T_m=T_M), p_a=1.0e5)     # a fresh path: the decision is cached per (key, At)
+    # the closed-form gate returns without raising; this raise (the synthetic chamber at T_m with default T_ladder_K[0] = 500 K, as in
+    # n05c) shows that the gate was passed and the numerical flow ran
+    with pytest.raises(StateRecoveryError, match=r"no lower end of T_bracket in \(500\.0, 800\.0, 1000\.0, 1200\.0, 1500\.0, 1800\.0\) K"):
+        call(path, c, math.nextafter(T_M, math.inf), p, 1.7)
+
+
+@pytest.mark.fast
 def test_n06_the_gate_follows_the_rule_in_each_region():
     c, path = numeric_path(Gas(T_m=T_M), p_a=1.0e5)
     p = 5.0e6
