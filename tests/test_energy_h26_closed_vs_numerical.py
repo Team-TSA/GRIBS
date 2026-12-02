@@ -48,7 +48,7 @@ RECORD = dict(
     gamma_chamber=1.1579913925279293, gamma_throat=1.1687779222185783, gamma_exit=1.2365171537993165,
     p_t_num=855540.5539599119,
     ve_closed=2527.059486751483, ve_num=2505.561670028754, rel_ve=-0.008507048146446268,
-    # G* = mdot / At, c* = p_c At / mdot (Cd = 1); mdot of the closed form is nozzle.py:152, of the numerical path the 'mdot' of its nz dict
+    # G* = mdot / At, c* = p_c At / mdot (Cd = 1); the mdot returned by _nozzle_flow is the split result of nozzle.py:177 (mdot_total = mdot_total_reference, nozzle.py:74), equal to mdot_ref of nozzle.py:152 at Cd = 1; for the numerical path it is the 'mdot' of its nz dict
     G_star_closed=966.2994308052737, G_star_num=967.9855414564137, rel_G_star=0.0017449152895959582,
     c_star_closed=1552.3138606735622, c_star_num=1549.6099226266613, rel_c_star=-0.0017418758637687281,
 )
