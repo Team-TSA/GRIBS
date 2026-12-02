@@ -10,13 +10,14 @@ The exception type is NoRootOutsidePlateauError (a StateRecoveryError, a GribsEr
 Contents of the message today:
   - exception type: NoRootOutsidePlateauError                                     (pinned below)
   - T of the stop (.10g, K): included                                             (pinned below)
-  - species name: the current message does not include it
-  - p: the current message does not include it
-  - time t: the current message does not include it (the recovery has no time argument; gribs/simulation/energy_integrator.py
-    does not wrap the exception)
+  - species name: not included                                                    (pinned below, test_h24_b2)
+  - p: not included                                                               (pinned below, test_h24_b2)
+  - time t: not included (the recovery has no time argument; gribs/simulation/energy_integrator.py
+    does not wrap the exception)                                                  (pinned below, test_h24_b2)
 The command line (EnergyOutcome.write_and_report, energy_postprocess.py:167) prints
 "Simulation failed: NoRootOutsidePlateauError: <message>" to stderr and returns EXIT_CODE_SIMULATION = 4  (pinned below).
-Items that the message does not contain are not pinned in either direction; what to add is a decision of the people.
+The absences are recorded values of today's behaviour, not a requirement; adding them later is a decision of the people and
+would change test_h24_b2 and the full-text assert of test_h24_c.
 """
 import dataclasses
 import re
@@ -85,6 +86,17 @@ def test_h24_b_the_message_names_the_undeclared_state_and_contains_T():
     m = re.search(r"jumps at T = (\S+) K", msg)
     assert m is not None
     assert float(m.group(1)) == pytest.approx(T_JUMP, rel=1e-6)
+
+
+@pytest.mark.fast
+def test_h24_b2_the_message_does_not_contain_species_name_p_or_time():
+    msg = str(_stop())
+    for name in ("OX(s)", "OX(L)", "OX"):
+        assert name not in msg
+    assert not re.search(r"\bp\s*=", msg) and "Pa" not in msg
+    assert not re.search(r"\bt\s*=", msg) and " s" not in msg.replace(" simulation", "")
+    # the only number in the message is T
+    assert len(re.findall(r"\d+\.?\d*", msg)) == 1
 
 
 @pytest.mark.fast
