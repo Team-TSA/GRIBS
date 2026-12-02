@@ -10,6 +10,7 @@ The constants of the numerical settings are asserted as written in decision 117.
 import dataclasses
 import functools
 import math
+import re
 from dataclasses import asdict
 from types import SimpleNamespace
 
@@ -267,6 +268,24 @@ def test_n06b_the_gate_boundary_at_t_stag_equal_to_t_m_is_closed_form_and_the_ne
     # n05c) shows that the gate was passed and the numerical flow ran
     with pytest.raises(StateRecoveryError, match=r"no lower end of T_bracket in \(500\.0, 800\.0, 1000\.0, 1200\.0, 1500\.0, 1800\.0\) K"):
         call(path, c, math.nextafter(T_M, math.inf), p, 1.7)
+
+
+@pytest.mark.fast
+def test_n06c_the_entropy_difference_at_the_lower_end_of_the_n06b_state_is_212_18_j_per_kg_k():
+    """The state of n06b (synthetic ideal gas gamma = 1.4, T_m = 2000 K, latent entropy 500 J/(kg K); chamber one float above T_m,
+    p = 5 MPa; p_floor = p * p_floor_ratio) gives s - s_0 = s(500 K, p_floor) - s_0 = 212.18 J/(kg K) in the StateRecoveryError message
+    (MODEL_LIMITATIONS item 12 (a)).  Recorded value; rel 5e-5 is above the half unit of the last recorded digit (0.005 / 212.18 = 2.4e-5).
+    """
+    c, path = numeric_path(Gas(T_m=T_M), p_a=1.0e5)
+    p = 5.0e6
+    with pytest.raises(StateRecoveryError) as caught:
+        call(path, c, math.nextafter(T_M, math.inf), p, 1.7)
+    msg = str(caught.value)
+    m = re.search(r"s - s_0 = (\S+) J/\(kg K\)", msg)
+    assert m is not None
+    got = float(m.group(1))
+    assert rel(got, 212.18) <= 5.0e-5
+    assert got > 0.0                                    # s(500 K, p_floor) > s_0: the sign that makes the ladder fail
 
 
 @pytest.mark.fast
