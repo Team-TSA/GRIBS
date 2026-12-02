@@ -117,6 +117,7 @@ def test_h25_kink_is_p_high_and_plateau_start_is_on_the_plateau(cases):
     a = cases["a"]
     st0 = a["exp"].state_at(P0)
     assert st0.region == "plateau" and st0.phi == 0.5 and st0.T_K == pytest.approx(T_M, rel=TOL)
+    assert cases["s*"]["exp"].plateau == "present"      # (s*): the declared transition is met on the path (CEA T_e = T_m)
 
 
 @pytest.mark.parametrize("name", ["s*", "s"])
