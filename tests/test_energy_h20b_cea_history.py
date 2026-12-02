@@ -112,3 +112,34 @@ def test_recorded_history_differences(diffs, name):
     assert set(diffs[name]) == set(RECORD[name])
     for key, recorded in RECORD[name].items():
         assert diffs[name][key] == pytest.approx(recorded, abs=ABS), (name, key)
+
+
+# --- AUTO-20261202-16: hot / cold predecessor, condensed and single-phase target states, through the provider ---------------------
+# Source (read 2026-12-02): src/gribs/energy/cea_tp.py:215 builds a NEW EqSolution per call; cea_tp.py:216 passes no initial
+# estimate; cea_tp.py:244 uses no cache when cache=None; the lock at :212 only serialises calls.  No solution is carried over
+# between calls, so the three paths (fresh provider / after a hot state / after a cold state) are pinned to a difference of 0.
+# Quantities: T_K, R_eff (derived(), F-21), gamma_s, Yg and each condensed mass fraction.
+TARGETS = {"condensed_phase": (3000.0, 3.0e6), "single_phase": (4500.0, 3.0e6)}
+HOT, COLD = (4500.0, 1.0e7), (1800.0, 1.0e4)
+
+
+def _vals(prov, T, p):
+    d = prov.tp_detail(T, p, B_E)
+    out = dict(T=d.T_K, R_eff=prov.derived(T, p, B_E)["R_eff"], gamma_s=d.gamma_s, Yg=d.Yg)
+    out.update({"cond_" + k: v for k, v in d.condensed_mass_fraction.items()})
+    return out
+
+
+@pytest.mark.parametrize("target", sorted(TARGETS))
+def test_provider_history_hot_and_cold_predecessor_gives_identical_state(target):
+    T, p = TARGETS[target]
+    fresh = _vals(provider(), T, p)
+    assert fresh["gamma_s"] > 1.0
+    assert any(k.startswith("cond_") for k in fresh) == (target == "condensed_phase")
+    for prev in (HOT, COLD):
+        prov = provider()
+        _vals(prov, *prev)
+        after = _vals(prov, T, p)
+        assert set(after) == set(fresh)
+        worst = max(abs(after[k] - fresh[k]) / abs(fresh[k]) for k in fresh)
+        assert worst == pytest.approx(0.0, abs=1.0e-12), (target, prev)
