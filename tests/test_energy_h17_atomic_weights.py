@@ -98,3 +98,30 @@ def test_h17c_propellant_mean_atom_mass_table_vs_cea(cea_masses):
     assert m_table == pytest.approx(MEAN_TABLE, rel=TOL)
     assert m_cea == pytest.approx(MEAN_CEA, rel=TOL)
     assert (m_cea - m_table) / m_table == pytest.approx(MEAN_REL, abs=1.0e-9)
+
+
+REL_ATOMIC_RECORD = {"H": -6.6e-16, "N": 1.14e-15, "O": 2.2e-16, "Cl": -4.5670632e-07, "C": -3.5712376e-07, "Al": 0.0}
+R_TABLE_RECORD = {"H2": 4124.5064190328785, "N2": 296.80474344420884, "O2": 259.8381814318037, "CO2": 188.92534566400437,
+                  "H2O": 461.5254384056201, "HCL": 228.0388273039587, "CL2": 117.26102163427636}
+R_CEA_RECORD = {"H2": 4124.506419032881, "N2": 296.8047434442085, "O2": 259.83818143180366, "CO2": 188.92536407727334,
+                "H2O": 461.5254975894061, "HCL": 228.03892857170416, "CL2": 117.28382542417839}
+REL_R_RECORD = {"H2": 6.6e-16, "N2": -1.15e-15, "O2": -2.2e-16, "CO2": 9.746320e-08, "H2O": 1.282352e-07, "HCL": 4.440812e-07,
+                "CL2": 1.944703e-04}
+
+
+def test_h17d_per_element_atomic_mass_difference_and_reff_of_species(cea_masses):
+    """Recorded: (A_cea - A_table) / A_table per element (A_cea as in the module docstring; Al is the table value, so 0), and
+    R_eff = Ru / M [J/(kg K)] with the table molar mass and with M_CEA (cea_tp.py:262 uses cea.R * n; Ru here is
+    gribs.constants.R_UNIVERSAL), and their relative difference (R_cea - R_table) / R_table.  A record of the present behaviour,
+    not a requirement.  CEA calls: 7 (the module fixture)."""
+    from gribs.constants import R_UNIVERSAL as RU
+    d = derived_atomic(cea_masses)
+    rel_a = {e: (d[e] - TABLE[e]) / TABLE[e] for e in d}
+    r_table = {n: RU / table_mass(f) for n, f in SPECIES.items()}
+    r_cea = {n: RU / cea_masses[n] for n in SPECIES}
+    rel_r = {n: (r_cea[n] - r_table[n]) / r_table[n] for n in SPECIES}
+    assert rel_a == pytest.approx(REL_ATOMIC_RECORD, abs=1.0e-9), rel_a
+    assert r_table == pytest.approx(R_TABLE_RECORD, rel=1.0e-9), r_table
+    assert r_cea == pytest.approx(R_CEA_RECORD, rel=1.0e-9), r_cea
+    assert rel_r == pytest.approx(REL_R_RECORD, abs=1.0e-9), rel_r
+    assert RU / MEAN_CEA / (RU / MEAN_TABLE) - 1.0 == pytest.approx(-MEAN_REL / (1.0 + MEAN_REL), abs=1.0e-9)
