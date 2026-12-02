@@ -17,6 +17,11 @@ Where the values come from:
 The tolerance rel 1e-6 is for reproducing the recorded numbers; it is not a physical tolerance.  v_e, G* = mdot/At and c* = p_c At/mdot
 (Cd = 1) of both paths are also pinned (relative difference (numerical - closed)/closed); which of the two paths is correct is not decided.
 The cause of the difference (whether it is the change of gamma_s along the path) is not decided by this test (H-26).
+
+Which quantity of the H-26 question (contract 164 s11, report 282 (c), 294-298) each record is: p_e_closed/p_e_num/rel_p_e = the p_e difference of
+the closed form and the numerical isentrope; c_star_*, G_star_*, ve_* = the mass-flow and exit-velocity side of the same pair;
+gamma_chamber/gamma_throat/gamma_exit = gamma_s at three points of the path (the quantity whose change along the path is the candidate
+explanation); the signature test records that the closed-form functions take gamma as an argument (one value for the whole path).
 """
 import json
 from pathlib import Path
@@ -110,3 +115,14 @@ def test_h26_g2_closed_form_vs_numerical_path_single_phase(values):
     for key, recorded in RECORD.items():
         assert values[key] == pytest.approx(recorded, rel=TOL), key
     assert set(values) - {"n_path_points", "max_condensed_mass_fraction"} == set(RECORD)
+
+
+def test_h26_closed_form_functions_take_gamma_as_an_argument():
+    """(v) Recorded signatures (2026-12-02): the closed-form functions take gamma as an explicit argument, so gamma is one constant for
+    the whole path (not re-evaluated along the isentrope).  nozzle_from_state.py:22 has 'gamma_s'; nozzle.py:143 (_nozzle_flow) has 'g'."""
+    import inspect
+    from gribs.nozzle import _nozzle_flow
+    assert list(inspect.signature(nozzle_state_from_chamber).parameters) == [
+        "p_stag", "T_stag", "R_eff", "gamma_s", "Yg", "At", "Ae", "c", "Yc"]
+    assert list(inspect.signature(_nozzle_flow).parameters) == [
+        "p0", "At", "Ae", "c", "split_model", "Yg", "Yc", "R", "T0", "g", "eps", "sq", "p_thr"]
