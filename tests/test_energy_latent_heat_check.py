@@ -163,6 +163,26 @@ def test_l03c_h22_tolerance_is_a_config_value_and_the_mismatch_message_carries_t
 
 
 @pytest.mark.integration
+def test_l03d_h22_relative_difference_is_divided_by_the_larger_of_the_two_L_and_the_boundary_is_at_tol_times_that_scale():
+    """H-22 pin (behaviour unchanged; recovery.py:253-257).  rel = |L_calc - L_input| / max(|L_input|, |L_calc|) (recorded value
+    at rel=1e-12 against the formula of the record's own L values), the check is accepted when |L_calc - L_input| <= tol x scale.
+    Synthetic data only (no CEA).  h_liquid = -1.48e7: L_input > L_calc, scale = L_input; h_liquid = -1.52e7: L_input < L_calc,
+    scale = L_calc (dividing by L_input instead would give a different value).  A tol 1e-6 relative inside the recorded
+    difference is accepted and one 1e-6 relative outside is rejected."""
+    for h_liquid, larger in ((-1.48e7, "L_input_J_per_kg"), (-1.52e7, "L_calc_J_per_kg")):
+        _, ok = run(0.5, h_liquid=h_liquid)
+        rec = ok["latent_heat_check"][0]
+        Li, Lc = rec["L_input_J_per_kg"], rec["L_calc_J_per_kg"]
+        assert rec[larger] == max(abs(Li), abs(Lc))
+        assert rec["relative_difference"] == pytest.approx(abs(Lc - Li) / max(abs(Li), abs(Lc)), rel=1.0e-12)
+        r = rec["relative_difference"]
+        _, inside = run(r * (1.0 + 1.0e-6), h_liquid=h_liquid)
+        assert inside["latent_heat_check"][0]["accepted"] is True
+        with pytest.raises(LatentHeatMismatchError):
+            run(r * (1.0 - 1.0e-6), h_liquid=h_liquid)
+
+
+@pytest.mark.integration
 def test_l03b_l_calc_that_cannot_be_computed_is_exit_code_4_and_the_config_check_does_not_run_it(tmp_path, capsys):
     """The analytic reference_constant backend has no condensed phase, so with a declared transition y_liq does not increase across
     T_m and L_calc is undefined (a real condition, through run_energy_case).  The configuration check (gribs.config.validate, which
