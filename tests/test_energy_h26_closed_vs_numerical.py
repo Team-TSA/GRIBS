@@ -59,6 +59,16 @@ RECORD = dict(
 )
 
 
+SWAPPED = {}  # filled by the values fixture: closed-form p_e, c*, v_e with gamma_s swapped (see test_h26_closed_form_with_swapped_gamma_s)
+
+# gamma_s swap, R_eff of the chamber unchanged (rows: gamma_s of the RECORD line 53).
+RECORD_SWAPPED = dict(
+    a_chamber=dict(p_e=21111.91963498231, c_star=1552.3138606735622, v_e=2527.059486751483),
+    b_throat=dict(p_e=20492.3426319717, c_star=1547.1118467388756, v_e=2514.113440216579),
+    c_exit=dict(p_e=17019.004361936695, c_star=1516.12213528254, v_e=2437.8680520532967),
+)
+
+
 @pytest.fixture(scope="module")
 def values():
     import numpy as np
@@ -94,6 +104,12 @@ def values():
     assert cl["regime"] == "choked"
     T_e_closed = cl["ve"] ** 2 / (ch.gamma_s * R_eff * cl["Me"] ** 2)
 
+    # gamma_s swapped (R_eff of the chamber kept): (a) chamber, (b) throat, (c) exit; same product function and arguments otherwise
+    for label, g in (("a_chamber", ch.gamma_s), ("b_throat", prov.tp(T_t, r.p_t, B_e).gamma_s), ("c_exit", prov.tp(T_e, r.p_e, B_e).gamma_s)):
+        sw = nozzle_state_from_chamber(P_C, T_c, R_eff, g, 1.0, AT, EPS * AT, c)
+        assert sw["regime"] == "choked"
+        SWAPPED[label] = dict(p_e=sw["pe"], c_star=P_C * AT / sw["mdot"], v_e=sw["ve"])
+
     path_points = [(T_c, P_C)] + [(s.T_K, p) for p, s in sorted(exp._cache.items()) if r.p_e <= p <= P_C and s.status == "ok"]
     condensed = [sum(prov.tp(T, p, B_e).condensed_mass_fraction.values()) for T, p in path_points]
     return dict(
@@ -126,3 +142,14 @@ def test_h26_closed_form_functions_take_gamma_as_an_argument():
         "p_stag", "T_stag", "R_eff", "gamma_s", "Yg", "At", "Ae", "c", "Yc"]
     assert list(inspect.signature(_nozzle_flow).parameters) == [
         "p0", "At", "Ae", "c", "split_model", "Yg", "Yc", "R", "T0", "g", "eps", "sq", "p_thr"]
+
+
+def test_h26_closed_form_with_swapped_gamma_s(values):
+    """Recorded 2026-12-02 (AUTO-20261202-31): the closed form (nozzle_state_from_chamber) with gamma_s of (a) the chamber, (b) the throat,
+    (c) the exit of the numerical path (RECORD gamma_chamber/gamma_throat/gamma_exit), R_eff of the chamber kept; p_e, c* = p_c At / mdot and
+    v_e at rel 1e-6.  The path-mean (d) and the S-/S+ states are not pinned here.  Report 481 (AUTO-20261202-30, run r728) gives the
+    relative differences (num - closed)/num for p_e and (num - closed)/closed for v_e, c*: (b) -0.14252964376507177, -0.0034015052984605223,
+    0.0016146705185220646; (c) 0.05112278571106244, 0.027767547927148768, 0.022087790003725873."""
+    assert values["gamma_chamber"] > 0
+    for label, rec in RECORD_SWAPPED.items():
+        assert SWAPPED[label] == pytest.approx(rec, rel=TOL), label
