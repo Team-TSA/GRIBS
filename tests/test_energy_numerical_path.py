@@ -7,6 +7,7 @@ the numerical flow in the limit of a single-phase ideal gas without a plateau: m
 two plateau providers: I2 the observed order of the trapezoid for dh = v dp (at least 2 - 0.3, T2), I7 h_L - h_S = T_m (s_L - s_S) 1e-8.
 The constants of the numerical settings are asserted as written in decision 117.  Any check that does not pass is not loosened.
 """
+import copy
 import dataclasses
 import functools
 import math
@@ -286,6 +287,58 @@ def test_n06c_the_entropy_difference_at_the_lower_end_of_the_n06b_state_is_212_1
     got = float(m.group(1))
     assert rel(got, 212.18) <= 5.0e-5
     assert got > 0.0                                    # s(500 K, p_floor) > s_0: the sign that makes the ladder fail
+
+
+def _path_with_t_m(T_m, **over):
+    """A path whose gate reads T_m from the declared transition (NumericalPath.__init__, numerical_path.py:136) and whose synthetic ideal-gas
+    provider has the same T_m; the document is the one of make_config with melting_temperature_K = T_m (ASSUMED INPUT)."""
+    energy = copy.deepcopy(tpl.ENERGY)
+    energy["condensed"]["transitions"][0]["melting_temperature_K"] = T_m
+    c0 = gribs.config.loader.configuration_from_document(
+        {**tpl.G1, "two_phase_model": {**tpl.G1["two_phase_model"], "mode": "homogeneous_equilibrium"}, "energy_model": energy}).config
+    sub = type("ConfigWithEnergy", (Config,), {"energy": c0.energy})
+    c = sub(**{**asdict(c0), "rtol": 1.0e-8, "R_p": 0.0045, **over})
+    return c, NumericalPath(c, SimpleNamespace(provider=Gas(T_m=T_m)), DEFAULT_SETTINGS)
+
+
+#: T_m, s(500 K, p_floor) - s_0 [J/(kg K)] at the chamber one float above T_m, and x = gamma_s/(gamma_s - 1) ln(T_e,closed / T_m) at
+#: T_stag = 2500 K (p = 5 MPa, eps = 1.7, p_a = 1e5, gamma 1.4).  The 500 K point is below T_m for T_m = 2000, 1000, 600, 520 K
+#: (no latent jump at 500 K) and above T_m for 480 K (the jump 1e6 / 480 enters s(500 K, p_floor): 2442.6 instead of the 422.5 trend).
+T_M_POINTS = [
+    pytest.param(2000.0, 212.1810915, -1.2900069, "the closed-form exit is below the band", True, id="2000K"),
+    pytest.param(1000.0, 552.6447196, 1.1360082, "the closed-form exit is above the band", False, id="1000K"),
+    pytest.param(600.0, 505.37083, 2.9238979, "the closed-form exit is above the band", False, id="600K"),
+    pytest.param(520.0, 422.4750271, 3.4247509, "the closed-form exit is above the band", False, id="520K"),
+    pytest.param(480.0, 2442.606351, 3.7049003, "the closed-form exit is above the band", False, id="480K"),
+]
+
+
+@pytest.mark.fast
+@pytest.mark.parametrize("T_m,ds_500,x_2500,reason_2500,numeric_2500", T_M_POINTS)
+def test_n06d_the_gate_and_the_ladder_end_at_500_k_for_t_m_of_2000_1000_600_520_480_k(T_m, ds_500, x_2500, reason_2500, numeric_2500):
+    """Recorded values (synthetic ideal gas, ASSUMED INPUT; numerical_path.py: gate 193-194 and 200-203, ladder 254-283).
+    (a) T_stag = 2500 K: only T_m = 2000 K has the closed-form exit below T_m (x = -1.29 < -band) and enters the numerical path
+    (it passes the ladder: s_0 is large enough at 2500 K); T_m = 1000, 600, 520, 480 K have x > band = 0.1 and return the closed form.
+    (b) T_stag one float above T_m: the gate passes (T_stag > T_m) and the numerical path is entered; at p = 5 MPa, p_floor_ratio = 1e-3
+    the lowest ladder point 500 K has s(500 K, p_floor) > s_0 for every T_m here, so StateRecoveryError is raised at the first call
+    with s - s_0 = ds_500 in the message tail "the isentrope reaches p_floor below T_ladder[0] = 500 K"; path.last stays None."""
+    p = 5.0e6
+    c, path = _path_with_t_m(T_m, p_a=1.0e5)
+    assert path.T_m == T_m
+    nz, m = call(path, c, 2500.0, p, 1.7)
+    assert path.last.gate_reason == reason_2500 and path.last.numeric is numeric_2500
+    assert rel(path.last.gate_x, x_2500) <= 1.0e-6
+    assert (m is not None) is numeric_2500
+    if not numeric_2500:
+        assert nz == closed(c, 2500.0, p, 1.7)
+    c, path = _path_with_t_m(T_m, p_a=1.0e5)
+    with pytest.raises(StateRecoveryError) as caught:
+        call(path, c, math.nextafter(T_m, math.inf), p, 1.7)
+    msg = str(caught.value)
+    tail = re.search(r"the isentrope reaches p_floor below T_ladder\[0\] = 500 K \(s\(T_ladder\[0\], p_floor\) - s_0 = (\S+) J/\(kg K\) > 0", msg)
+    assert tail is not None and rel(float(tail.group(1)), ds_500) <= 5.0e-5
+    assert f"p_floor = {p * DEFAULT_SETTINGS.p_floor_ratio!r} Pa" in msg
+    assert path.last is None
 
 
 @pytest.mark.fast
