@@ -3,7 +3,8 @@
 The run is the one of test_energy_plateau_integration.py (G1, homogeneous_equilibrium, the synthetic PlateauProvider, FRACTIONS,
 rtol 1e-8, blowdown), run three ways: (a) the default (no argument), (b) gate_band = 1e-6 (fewer exact judgements inside the band),
 (c) gate_band = 1e3 (every state with T_stag > T_m that is not on_plateau goes to the exact judgement inside the band, gate_exact,
-numerical_path.py:189-205; there the numerical path or the closed form is decided).  Five more runs change one item of
+numerical_path.py:189-205; there the numerical path or the closed form is decided; however, a state whose closed-form exit pressure does not satisfy
+0 < pe < p_stag gets the closed form at numerical_path.py:196-197, before the band is judged).  Five more runs change one item of
 NumericalPathSettings from the default: continuation=False, bracket_width 0.02 and 0.1, p_floor_ratio 1e-4, T_ladder_K without 500 K.
 The numbers are listed in EXPECTED; the cause of a difference is not judged here.
 The gate (numerical_path.py:147-163) sends on_plateau always to the numerical path and T_stag <= T_m always to the closed form, so
