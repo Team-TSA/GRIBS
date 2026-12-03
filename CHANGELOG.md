@@ -4,6 +4,9 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `run_model_energy(..., numerical_path_settings=None)`: keyword-only hook for tools and tests to pass `NumericalPathSettings` (None keeps `DEFAULT_SETTINGS`; not in config or JSON); `tests/test_energy_step_growth_split.py` records accepted steps, rhs calls and `NumericalPath` counters for gate_band default, 1e-6, 1e3 on the synthetic plateau provider (ROADMAP 4).
+
 ### Documentation
 - `MODEL_LIMITATIONS.md` energy mode item 16 (b) and item 17 (b): the provider result after a hot (4500 K, 1.0e7 Pa) or cold (1800 K, 1.0e4 Pa) predecessor against a new provider, difference 0 within abs 1e-12 for a condensed-phase and a single-phase target (H-20 (b), `test_energy_h20b_cea_history.py`), and the absence of species name, p and time in the H-24 stop message (`test_h24_b2`); H-27 has no new record (no AUTO-20261202-14 commit).
 - `MODEL_LIMITATIONS.md` energy mode item 15 (e): bare `ValueError` ("f(a) and f(b) must have different signs") from `brentq` in `_subsonic_pressure` for a synthetic G with G(p_0^-) > 0 and eps >= G*/G(p_0^-) (exp(ln 1e6) = 999999.9999999995 < p_0; threshold exp(6.25) = 518.0 for one bump; synthetic G only, CEA not checked; ROADMAP 4, `test_energy_numpath_subsonic_brentq.py`).

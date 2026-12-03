@@ -46,7 +46,7 @@ from gribs.energy.balance import BalanceTerms, Flow, burn_surface_term, first_la
 from gribs.energy.initial import initial_state_from_fill
 from gribs.energy.ledger import closure_residuals
 from gribs.energy.nozzle_from_state import _choke_threshold_pressure
-from gribs.energy.numerical_path import NumericalPath
+from gribs.energy.numerical_path import NumericalPath, NumericalPathSettings
 from gribs.energy.exceptions import StateRecoveryError
 from gribs.energy.recovery import latent_heat_check, recover_state
 from gribs.energy.state import RecoveredState
@@ -67,7 +67,7 @@ def _outflow_enthalpy(E_cv: float, M: float, p: float, V_free: float) -> float:
 
 
 class _EnergyModel:
-    def __init__(self, c: Config, inputs: EnergyRunInputs):
+    def __init__(self, c: Config, inputs: EnergyRunInputs, *, numerical_path_settings: Optional[NumericalPathSettings] = None):
         self.c, self.inputs, self.e = c, inputs, c.energy
         self.xw = web_thickness(c)
         self.At0 = math.pi * c.R_t0 ** 2
@@ -77,7 +77,9 @@ class _EnergyModel:
         self._last = None
         self.gamma_range = [math.inf, -math.inf]       # the range of gamma_s of the states off a plateau met by the run (provenance)
         self.gamma_plateau_range = [math.inf, -math.inf]   # the same for the states on a plateau (the interpolation of the recovery)
-        self.numeric = NumericalPath(c, inputs)        # the closed form or the numerical flow (energy/numerical_path.py)
+        # the closed form or the numerical flow (energy/numerical_path.py); None keeps DEFAULT_SETTINGS
+        self.numeric = (NumericalPath(c, inputs) if numerical_path_settings is None
+                        else NumericalPath(c, inputs, numerical_path_settings))
 
     def B_e(self, M: float) -> dict:
         return {k: M * v for k, v in self.inputs.element_fractions.items()}
@@ -200,17 +202,19 @@ def _counted(fun, wall: _WallClock):
     return counted, state
 
 
-def run_model_energy(c: Config, inputs: Optional[EnergyRunInputs] = None, *, wall_budget: Optional[WallBudget] = None) -> dict:
+def run_model_energy(c: Config, inputs: Optional[EnergyRunInputs] = None, *, wall_budget: Optional[WallBudget] = None,
+                     numerical_path_settings: Optional[NumericalPathSettings] = None) -> dict:
     """Integrate the burning phase and (optionally) the blowdown phase of an energy-mode configuration.  Without inputs they
     are built from the configuration (energy/wiring.py).  wall_budget (default: WallBudget.default(), the legacy 300 s) limits the
-    wall-clock time of the two phases together; it stops the run with IntegrationBudgetError (exit code 4)."""
+    wall-clock time of the two phases together; it stops the run with IntegrationBudgetError (exit code 4).
+    numerical_path_settings (default None = DEFAULT_SETTINGS) is a hook for tools and tests only; it is not in the config or the JSON schema."""
     gribs.config.validate(c)
     if getattr(c, "energy", None) is None:
         raise ValueError("run_model_energy needs a configuration with an energy_model section")
     if inputs is None:
         inputs = build_energy_inputs(c)
     gribs.simulation.integrator.require_implemented_transition_policy(c)
-    model = _EnergyModel(c, inputs)
+    model = _EnergyModel(c, inputs, numerical_path_settings=numerical_path_settings)
     e, At0, Ae, xw = c.energy, model.At0, model.Ae, model.xw
 
     _Ri, _Lp, _Ab, V_free0 = geometry(0.0, c)
