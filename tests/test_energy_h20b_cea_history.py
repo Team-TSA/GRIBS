@@ -151,3 +151,28 @@ def test_provider_history_hot_and_cold_predecessor_gives_identical_state(target)
         assert set(after) == set(fresh)
         worst = max(abs(after[k] - fresh[k]) / abs(fresh[k]) for k in fresh)
         assert worst == pytest.approx(0.0, abs=1.0e-12), (target, prev)
+
+
+# --- AUTO-20261207-40: report 631 history (3000 K, 2e6 Pa first), through the provider ---------------------------------------------
+# Report 631 Q1: on ONE reused EqSolution, solving (3000 K, 2e6 Pa) first changed the (2317 K, 1e5 Pa) solution to gamma_s 0.99760,
+# T 2327 K; sharing only the EqSolver (mode d) differed from a new EqSolution (mode a) by 0 (Q3, report 632).  The provider builds a
+# new EqSolution per state (cea_tp.py:215), so the same history is expected to change nothing.  Tolerance: exact (recorded max 0).
+H20_PREV, H20_TARGET = (3000.0, 2.0e6), (2317.0, 1.0e5)
+
+
+def test_provider_report_631_history_does_not_change_gamma_s_and_t_at_2317_k_1e5_pa():
+    def vals(prov, T, p):
+        d = prov.tp_detail(T, p, B_E)
+        out = dict(T=d.T_K, M=d.M_CEA, gamma_s=d.gamma_s)
+        out.update({"cond_" + k: v for k, v in d.condensed_mass_fraction.items()})
+        return out
+
+    fresh = vals(provider(), *H20_TARGET)
+    prov = provider()
+    vals(prov, *H20_PREV)
+    after = vals(prov, *H20_TARGET)
+    assert fresh["gamma_s"] > 1.0
+    assert fresh["T"] == pytest.approx(H20_TARGET[0], abs=1.0e-6)
+    assert set(after) == set(fresh)
+    for k in fresh:
+        assert after[k] == fresh[k], (k, after[k], fresh[k])
