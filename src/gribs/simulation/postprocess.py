@@ -166,6 +166,10 @@ def sample(res: dict, c: Config) -> dict:
             if ok.sum() >= 2:
                 p_eq[burn_idx] = np.interp(t[burn_idx], t[pick][ok], vals[ok],
                                            left=np.nan, right=np.nan)
+            # diagnostic bookkeeping kept in res (not in out) so histories are unchanged
+            res["p_eq_diag"] = {"n_sampled": int(pick.size),
+                                "n_missing": int((~ok).sum()),
+                                "interp_skipped": bool(ok.sum() < 2)}
     out["p_eq"] = p_eq
     return out
 
@@ -1252,6 +1256,7 @@ def summarize(res: dict, h: dict, c: Config,
     append_thermal_efficiency_warning(s, c, backend)
     append_external_cea_database_warning(s, backend)
     append_property_table_crossing_warning(s, res)
+    append_equilibrium_pressure_diagnostic_warning(s, res)
     append_run_state_warnings(s, h)
     return s
 
@@ -1320,6 +1325,40 @@ def append_property_table_crossing_warning(summary: dict, res: dict) -> None:
             "restarts_burn": burn,
             "restarts_blowdown": blow,
             "restart_count": len(burn) + len(blow),
+        },
+    })
+
+
+def append_equilibrium_pressure_diagnostic_warning(summary: dict, res: dict) -> None:
+    """Warn when the sampled equilibrium-pressure diagnostic has scan points without a value.
+
+    Reads ``res["p_eq_diag"]`` (set by ``sample``).  Nothing is added when the
+    diagnostic is off, when every scan point has a value, or when the warning
+    is already present.  Diagnostic only: p_eq, the run verdict and other values
+    are unchanged.
+    """
+    diag = (res.get("p_eq_diag") if isinstance(res, dict) else None) or {}
+    n_missing = int(diag.get("n_missing", 0) or 0)
+    skipped = bool(diag.get("interp_skipped", False))
+    if not (n_missing > 0 or skipped):
+        return
+    code = "W_EQUILIBRIUM_PRESSURE_DIAGNOSTIC_INCOMPLETE"
+    warnings = summary.setdefault("warnings", [])
+    if any(isinstance(w, dict) and w.get("code") == code for w in warnings):
+        return
+    warnings.append({
+        "code": code,
+        "severity": "warning",
+        "message": (
+            "The equilibrium-pressure diagnostic (equilibrium_pressure_diagnostic = "
+            "'sampled') returned no value at some scan points.  p_eq was "
+            "interpolated without those points, or is NaN over the whole burn "
+            "when fewer than 2 points have a value.  The run verdict and the "
+            "other values are unchanged."),
+        "context": {
+            "n_sampled": int(diag.get("n_sampled", 0) or 0),
+            "n_missing": n_missing,
+            "interp_skipped": skipped,
         },
     })
 

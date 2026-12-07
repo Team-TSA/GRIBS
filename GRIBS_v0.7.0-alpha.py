@@ -375,6 +375,7 @@ from gribs.simulation.postprocess import (  # noqa: E402, F401
     MIGRATION_MODEL_CHANGE_KEYWORD,
     append_migration_model_change_warning,
     append_property_table_crossing_warning,
+    append_equilibrium_pressure_diagnostic_warning,
     append_thermal_efficiency_warning,
     append_external_cea_database_warning,
     summarize,
