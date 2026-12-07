@@ -18,18 +18,34 @@ The command line (EnergyOutcome.write_and_report, energy_postprocess.py:167) pri
 "Simulation failed: NoRootOutsidePlateauError: <message>" to stderr and returns EXIT_CODE_SIMULATION = 4  (pinned below).
 The absences are recorded values of today's behaviour, not a requirement; adding them later is a decision of the people and
 would change test_h24_b2 and the full-text assert of test_h24_c.
+
+Tests h24_d..h24_f (a record of the present behaviour, not a requirement): the same stop reached through run_model_energy with
+the synthetic provider of test_energy_plateau_integration.py (T_m = 2000 K) and a phase table of the solid only (the configuration
+check passes it); nothing is chained to it.  A phase table with the solid and the liquid of one species and no transition does not
+reach the recovery: energy_validation.py raises ConfigurationError (exit code 2) with the species names in the message and no
+T, t or p.  The declared configuration burns out (the control).
 """
+import copy
 import dataclasses
 import re
+import sys
+from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gribs.config
+import gribs.config.loader
+import gribs.simulation.energy_integrator as ei
+import test_energy_plateau_integration as P
+from gribs.config import Config
 from gribs.constants import R_UNIVERSAL
 from gribs.energy.config_model import CondensedData, CondensedPhaseSpec, RecoverySettings
 from gribs.energy.exceptions import NoRootOutsidePlateauError, StateRecoveryError
 from gribs.energy.provider import TPState
 from gribs.energy.recovery import recover_state
-from gribs.errors import GribsError
+from gribs.errors import ConfigurationError, GribsError
 from gribs.simulation.energy_postprocess import EXIT_CODE_SIMULATION, EnergyOutcome
 
 RU, M = R_UNIVERSAL, 1.0
@@ -106,3 +122,52 @@ def test_h24_c_the_command_line_prints_type_and_message_and_returns_code_4(capsy
     assert code == EXIT_CODE_SIMULATION == 4
     err = capsys.readouterr().err
     assert err == f"Simulation failed: NoRootOutsidePlateauError: {exc}\n"
+
+
+# ---- the same stop through run_model_energy, the configuration check and the declared control ---------------------------------
+
+MESSAGE_2000 = ("the energy residual jumps at T = 2000 K, where no phase transition is declared (a transition needs "
+                "T_m and the data of both phases in energy_model.condensed)")
+SOLID_ONLY = {"species": "OX(s)", "phase": "solid", "density_kg_m3": 3990.0}
+LIQUID_ONLY = {"species": "OX(L)", "phase": "liquid", "density_kg_m3": 3000.0}
+
+
+def _run(phases):
+    """phases None: the declared configuration of the plateau test; else a phase table without any transition."""
+    energy = copy.deepcopy(P.ENERGY)
+    if phases is not None:
+        energy["condensed"] = {"volume": "neglected", "phases": phases, "transitions": []}
+    c0 = gribs.config.loader.configuration_from_document(
+        {**P.G1, "two_phase_model": {**P.G1["two_phase_model"], "mode": "homogeneous_equilibrium"}, "energy_model": energy}).config
+    sub = type("ConfigWithEnergy", (Config,), {"energy": c0.energy})
+    c = sub(**{**asdict(c0), "rtol": 1.0e-8, "R_p": 0.0045, "t_max": 1.0, "blowdown": True, "blowdown_tmax": 0.3,
+               "max_step_blow": 0.005})
+    return ei.run_model_energy(c, ei.EnergyRunInputs(provider=P.PlateauProvider(), element_fractions=P.FRACTIONS))
+
+
+@pytest.mark.integration
+def test_h24_d_a_declared_transition_runs_through_the_plateau_and_burns_out():
+    result = _run(None)
+    assert result["stop_burn"] == "burnout" and result["sol_blow"] is not None
+
+
+@pytest.mark.fast
+def test_h24_e_a_solid_and_a_liquid_of_one_species_without_the_transition_stop_at_the_configuration_check():
+    with pytest.raises(ConfigurationError) as info:
+        _run([SOLID_ONLY, LIQUID_ONLY])
+    message = str(info.value)
+    assert message.startswith("E_ENERGY_UNDECLARED_PHASE_TRANSITION: energy_model.condensed: the solid 'OX(s)' and the liquid "
+                              "'OX(L)' of one species need exactly one declared transition, found 0. Rule: ")
+    assert "'OX(s)'" in message and "'OX(L)'" in message                      # contained: the species names
+    assert "T = " not in message and " K" not in message and "2000" not in message and "Pa" not in message   # no T, no p
+
+
+@pytest.mark.integration
+def test_h24_f_an_undeclared_plateau_stops_run_model_energy_with_T_only_in_the_message():
+    with pytest.raises(NoRootOutsidePlateauError) as info:
+        _run([SOLID_ONLY])
+    error = info.value
+    assert str(error) == MESSAGE_2000                                         # contained: T = 2000 K
+    for absent in ("OX", "t = ", "time", " p = ", "Pa", "p ="):               # not contained: species, time, p
+        assert absent not in str(error), absent
+    assert error.__cause__ is None and error.__context__ is None
