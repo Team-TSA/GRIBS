@@ -40,6 +40,7 @@ The run summary reports six run-state keys: `solver_completed`, `mass_consistenc
 - Effective performance metrics are model outputs, not certification values.
 - Mass consistency is an internal numerical diagnostic, not evidence that the physical model is correct.
 - Default inputs are examples and must not be treated as design recommendations.
+- The legacy equilibrium-pressure diagnostic (`equilibrium_pressure_diagnostic = sampled`) solves the first sign change of bal(p) = rho_p*r(p)*A_b - mdot_out(p) on the scan grid geomspace(p_a(1+1e-9), 1e11, 140); the value goes only into the p_eq column of the time history, not into `summary.json`, the CSV columns or the warnings, and no warning reports a scan point without a value (option B is not implemented). In golden g1-g8 (sampled runs, 200 times x 140 points = 224000 points; report 610) there were 0 scan points without a value and 0 times without a crossing, and the NaN in the history p_eq occur only in blowdown rows (`postprocess.py` np.interp fills burn rows only); 96 of the 140 grid points lie outside the table range [1e5, 8e6] Pa, where properties are clamped to the end values, whether the clamp fixes the crossing position was not separated, and the frequency for inputs other than golden was not measured.
 
 ## Energy mode (experimental; opt-in `energy_model`; A-6 stage 2)
 
