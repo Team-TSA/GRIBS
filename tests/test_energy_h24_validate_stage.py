@@ -6,6 +6,8 @@ load_json_configuration raised nothing; the start of run_simulation (gribs.confi
 starts with 'E_ENERGY_UNDECLARED_PHASE_TRANSITION: energy_model.condensed: ', contains 'AL2O3(a)', 'AL2O3(L)' and 'found 0',
 contains no T, t or p value, and whose code attribute is None.  This test needs no CEA: run_simulation is not called.
 No assignment and no monkeypatch.
+The code attribute None is asserted as a recorded value (reports 657 and 659 section 5).  The r832 q2 input already had
+density-only phases (no cp_J_kgK, enthalpy_reference_J_kg, reference_temperature_K), the same as _write_without_transitions.
 """
 import json
 
@@ -45,3 +47,5 @@ def test_report_657_q2_load_passes_and_validate_rejects_undeclared_phase_transit
     for text in ("AL2O3(a)", "AL2O3(L)", "found 0"):
         assert text in message, message
     assert "T = " not in message, message
+    # Recorded value (reports 657 and 659): the code is only in the message text, the code attribute is None.
+    assert getattr(info.value, "code", None) is None
