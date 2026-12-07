@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- MODEL_LIMITATIONS.md item 16 (d): records the report 631 values for reuse of one `EqSolution` (γ_s 1.1697 vs 0.99760, solution T 2317 K vs 2327 K; 65-state sequence: 24 failures, 41 successes all with γ_s < 1; `EqSolver`-only sharing: difference 0; provider path builds a new `EqSolution` per state, `cea_tp.py:215`); document only.
 - MODEL_LIMITATIONS.md H-13 item: replaces "option B is not implemented" with the `W_EQUILIBRIUM_PRESSURE_DIAGNOSTIC_INCOMPLETE` condition, and adds the gg2 grid-point result (N = 70 to 1120: 1 sign change, root difference from N = 140 of -2.64e-8 to 2.09e-8; report 621); document only.
 - `append_equilibrium_pressure_diagnostic_warning(summary, res)`: adds one `W_EQUILIBRIUM_PRESSURE_DIAGNOSTIC_INCOMPLETE` warning when `equilibrium_pressure_diagnostic = "sampled"` has scan points without a value (`n_missing > 0`) or fewer than 2 finite points (`interp_skipped`); p_eq, the run verdict and golden summaries are unchanged (H-13, report 610: 0 missing points on golden g1-g8).
 - `run_model_energy(..., numerical_path_settings=None)`: keyword-only hook for tools and tests to pass `NumericalPathSettings` (None keeps `DEFAULT_SETTINGS`; not in config or JSON); `tests/test_energy_step_growth_split.py` records accepted steps, rhs calls and `NumericalPath` counters for gate_band default, 1e-6, 1e3 on the synthetic plateau provider (ROADMAP 4).
