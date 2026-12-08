@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 16 (e) (H-25): records the report 667 values (CEA SP scan G maximum vs numerical-path throat at w_Al 0.068/0.072/0.076: rel p −1.64e-6/−3.17e-6/+1.90e-6, rel G −3.63e-7/−2.98e-7/−3.83e-7; CEA rocket throat row Mach 0.904156 and 0.900426 at the two kink states); document only.
 - MODEL_LIMITATIONS.md item 1: the heading "Scope: synthetic fixtures only." now reads "Scope: synthetic fixtures and recorded CEA values." and the overlapping report 434 sentences are merged into one (numbers and test names unchanged); document only.
 - MODEL_LIMITATIONS.md item 1: replaces "a run with the CEA provider through the melting plateau has not been tested" and "the numerical nozzle flow has not been run with the CEA provider" with the recorded-value tests `tests/test_energy_h25_plateau_run_cea.py` (reports 434, 639) and `tests/test_energy_h25_plateau_start_kink.py` (report 455); document only.
 - MODEL_LIMITATIONS.md item 16 (d): records the report 631 values for reuse of one `EqSolution` (γ_s 1.1697 vs 0.99760, solution T 2317 K vs 2327 K; 65-state sequence: 24 failures, 41 successes all with γ_s < 1; `EqSolver`-only sharing: difference 0; provider path builds a new `EqSolution` per state, `cea_tp.py:215`); document only.
