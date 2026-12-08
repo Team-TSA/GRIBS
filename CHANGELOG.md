@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 11 (H-27): the paragraph is split into one bullet per report (661, 678, 684, 687); the numbers are unchanged. Report 687 §5 check: numerical-path rows with r < 1 are 6 (pa1) and 19 (pa2), closed-form rows with r < 1 are 8 and 6, and `W_ENERGY_SEPARATION_NOT_MODELLED` is 1 entry each (integration stage and `Result.summary`), as in the text; document only.
 - `MODEL_LIMITATIONS.md` item 16 (e) (H-25): records the report 667 values (CEA SP scan G maximum vs numerical-path throat at w_Al 0.068/0.072/0.076: rel p −1.64e-6/−3.17e-6/+1.90e-6, rel G −3.63e-7/−2.98e-7/−3.83e-7; CEA rocket throat row Mach 0.904156 and 0.900426 at the two kink states); document only.
 - MODEL_LIMITATIONS.md item 1: the heading "Scope: synthetic fixtures only." now reads "Scope: synthetic fixtures and recorded CEA values." and the overlapping report 434 sentences are merged into one (numbers and test names unchanged); document only.
 - MODEL_LIMITATIONS.md item 1: replaces "a run with the CEA provider through the melting plateau has not been tested" and "the numerical nozzle flow has not been run with the CEA provider" with the recorded-value tests `tests/test_energy_h25_plateau_run_cea.py` (reports 434, 639) and `tests/test_energy_h25_plateau_start_kink.py` (report 455); document only.
