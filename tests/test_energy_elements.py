@@ -204,3 +204,58 @@ def test_h17_c_the_difference_to_the_cea_species_molar_mass_equals_the_recorded_
         assert gribs_m == pytest.approx(recorded[0], rel=1.0e-12)
         assert measured[name] == pytest.approx(recorded[1], rel=1.0e-6)
         assert (gribs_m - measured[name]) / measured[name] == pytest.approx(recorded[2], rel=1.0e-6, abs=1.0e-12)
+
+
+# H-17 recorded values without CEA (report 711, AUTO-20261209-08, Q1).  The atomic masses A_B are the values the cea 3.3.4 API
+# returns for the single-atom species H, N, O, CL, C, AL (report 711 section 5, "(1b)" and the Q1 table); they are written here as
+# constants, so no CEA import is needed.  Only Al differs from the GRIBS table: (A_B - A_table) / A_table = 1.4083724033127325e-06.
+# Report 711 Q1: the element-wise w_in difference (table - B) is 0.0 for g1-g8; Al enters only through AL(cr) = {Al: 1},
+# whose row is A_Al / A_Al = 1.  The module variable ATOMIC_MASS_KG_PER_KMOL is not modified.
+CEA_334_ATOMIC_MASS = {"H": 1.00794, "N": 14.0067, "O": 15.9994, "Cl": 35.453, "C": 12.0107, "Al": 26.981538}
+RECORDED_REL_ATOMIC_DIFF = {"H": 0.0, "N": 0.0, "O": 0.0, "Cl": 0.0, "C": 0.0, "Al": 1.4083724033127325e-06}
+G3_WT = {"NH4NO3(IV)": 88.7, "AL(cr)": 0.7, "C": 10.6}
+G3_FORMULAS = {"NH4NO3(IV)": {"N": 2, "H": 4, "O": 3}, "AL(cr)": {"Al": 1}, "C": {"C": 1}}
+
+
+def _w_in_with_atomic_mass(wt, formulas, atomic_mass):
+    """The element mass fractions of the mixture with a given atomic mass table (same algorithm as element_mass_fractions)."""
+    total = sum(wt.values())
+    out = {}
+    for name, w in wt.items():
+        molar = sum(n * atomic_mass[e] for e, n in formulas[name].items())
+        for e, n in formulas[name].items():
+            out[e] = out.get(e, 0.0) + w / total * n * atomic_mass[e] / molar
+    return out
+
+
+@pytest.mark.fast
+def test_h17_d_the_atomic_mass_difference_to_cea_334_equals_the_recorded_values():
+    """Report 711 Q1: only Al differs between the table and the cea 3.3.4 value, by 1.4083724033127325e-06 (relative)."""
+    for e, a_b in CEA_334_ATOMIC_MASS.items():
+        rel = (a_b - ATOMIC_MASS_KG_PER_KMOL[e]) / ATOMIC_MASS_KG_PER_KMOL[e]
+        assert rel == pytest.approx(RECORDED_REL_ATOMIC_DIFF[e], rel=1.0e-9, abs=1.0e-15)
+
+
+@pytest.mark.fast
+@pytest.mark.parametrize("wt, formulas", [(WT, FORMULAS), (G3_WT, G3_FORMULAS)], ids=["g5", "g3"])
+def test_h17_e_the_w_in_difference_between_the_table_and_cea_334_is_zero_for_g5_and_g3(wt, formulas):
+    """Report 711 Q1: the element-wise w_in difference (table - cea 3.3.4 atomic masses) is 0.0 for the g5 and g3 reactants.
+    The table side is the product element_mass_fractions; the cea 3.3.4 side uses the constants above."""
+    table_side = element_mass_fractions(wt, formulas)
+    b_side = _w_in_with_atomic_mass(wt, formulas, CEA_334_ATOMIC_MASS)
+    assert set(table_side) == set(b_side)
+    for e in table_side:
+        assert abs(table_side[e] - b_side[e]) <= 1.0e-15
+        assert abs(table_side[e] - b_side[e]) / table_side[e] <= 1.0e-14
+
+
+@pytest.mark.fast
+def test_h17_f_the_g5_w_in_equals_the_recorded_values():
+    """Report 711 Q1 example: g5 w_in is Al 0.18, C 0.12434714896014898, Cl 0.2051939133737218, H 0.03898776239244847,
+    N 0.08106759897474711, O 0.3704035762989338."""
+    recorded = {"Al": 0.18, "C": 0.12434714896014898, "Cl": 0.2051939133737218, "H": 0.03898776239244847,
+                "N": 0.08106759897474711, "O": 0.3704035762989338}
+    got = element_mass_fractions(WT, FORMULAS)
+    assert set(got) == set(recorded)
+    for e, v in recorded.items():
+        assert got[e] == pytest.approx(v, rel=1.0e-12)
