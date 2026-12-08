@@ -259,3 +259,46 @@ def test_h17_f_the_g5_w_in_equals_the_recorded_values():
     assert set(got) == set(recorded)
     for e, v in recorded.items():
         assert got[e] == pytest.approx(v, rel=1.0e-12)
+
+
+# H-17 M_tot relative difference formula (report 715 section 5), synthetic composition, no CEA.  With n_k = y_k / M_k^B fixed,
+# M_tot^X = sum_all n_k M_k^X / sum_gas n_k.  Only Al differs between the tables (delta), so
+# r_Mtot = [w_Al d/(1+d)] / [1 - w_Al d/(1+d)] and R_eff = 8314.51 / M_tot gives r_Reff = -r_Mtot / (1 + r_Mtot).
+SYNTH_SPECIES = {  # name: (element counts, mass fraction y_k, is_gas)
+    "AL": ({"Al": 1}, 0.05, True),
+    "ALO": ({"Al": 1, "O": 1}, 0.04, True),
+    "AL2O3(L)": ({"Al": 2, "O": 3}, 0.30, False),
+    "CO": ({"C": 1, "O": 1}, 0.20, True),
+    "H2O": ({"H": 2, "O": 1}, 0.11, True),
+    "HCL": ({"H": 1, "Cl": 1}, 0.30, True),
+}
+H17_FORMULA_TOL = 1.0e-12
+
+
+def _synth_molar(atomic_mass, counts):
+    return sum(c * atomic_mass[e] for e, c in counts.items())
+
+
+def _synth_mtot(atomic_mass, n):
+    total_mass = sum(n[k] * _synth_molar(atomic_mass, v[0]) for k, v in SYNTH_SPECIES.items())
+    gas_moles = sum(n[k] for k, v in SYNTH_SPECIES.items() if v[2])
+    return total_mass / gas_moles
+
+
+@pytest.mark.fast
+def test_h17_g_the_mtot_and_reff_relative_differences_equal_the_report_715_formulas():
+    table = {e: ATOMIC_MASS_KG_PER_KMOL[e] for e in CEA_334_ATOMIC_MASS}
+    delta = (CEA_334_ATOMIC_MASS["Al"] - table["Al"]) / table["Al"]
+    assert delta == pytest.approx(RECORDED_REL_ATOMIC_DIFF["Al"], rel=1.0e-9)
+    # n_k fixed on the B side
+    n = {k: v[1] / _synth_molar(CEA_334_ATOMIC_MASS, v[0]) for k, v in SYNTH_SPECIES.items()}
+    # Al element mass fraction on the B side
+    w_al = sum(n[k] * v[0].get("Al", 0) * CEA_334_ATOMIC_MASS["Al"] for k, v in SYNTH_SPECIES.items()) / sum(
+        n[k] * _synth_molar(CEA_334_ATOMIC_MASS, v[0]) for k, v in SYNTH_SPECIES.items())
+    m_table = _synth_mtot(table, n)
+    m_b = _synth_mtot(CEA_334_ATOMIC_MASS, n)
+    r = (m_b - m_table) / m_table
+    x = w_al * delta / (1.0 + delta)
+    assert r == pytest.approx(x / (1.0 - x), rel=H17_FORMULA_TOL)
+    r_reff = (8314.51 / m_b - 8314.51 / m_table) / (8314.51 / m_table)
+    assert r_reff == pytest.approx(-r / (1.0 + r), rel=H17_FORMULA_TOL)
