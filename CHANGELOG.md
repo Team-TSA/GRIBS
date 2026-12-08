@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 14 (H-26): records the report 699 values (formula with γ_s changing along the path: rel_p_e −3.63e-07/−2.74e-07/−5.53e-07/+2.75e-08 at S0/S−/S+/G-L1, +0.0957/+0.0820 at G-X1/G-X2, +2.49e-04/+1.89e-04 with n_loc; numerical-path n_grid 129 to 513 change in p_e 4.98e-14 to 2.35e-12); document only.
 - `MODEL_LIMITATIONS.md` item 12 (c) (H-25): records the report 696 values for the g2 input with `T_ladder_K` lower end 300 K and `p_floor_ratio = 1e-5` (C(gr) first appears between 39.946 Pa and 38.926 Pa on both sides; T_path/T_CEA 0.99999999928 to 0.99999999996 in 32 rows; `provider.tp` calls 4783 at eps = 1000 and 5165 at eps = 2000; `exit_state` median elapsed 2.22 s and 2.45 s); document only.
 - `MODEL_LIMITATIONS.md` item 11 (H-27): the paragraph is split into one bullet per report (661, 678, 684, 687); the numbers are unchanged. Report 687 §5 check: numerical-path rows with r < 1 are 6 (pa1) and 19 (pa2), closed-form rows with r < 1 are 8 and 6, and `W_ENERGY_SEPARATION_NOT_MODELLED` is 1 entry each (integration stage and `Result.summary`), as in the text; document only.
 - `MODEL_LIMITATIONS.md` item 16 (e) (H-25): records the report 667 values (CEA SP scan G maximum vs numerical-path throat at w_Al 0.068/0.072/0.076: rel p −1.64e-6/−3.17e-6/+1.90e-6, rel G −3.63e-7/−2.98e-7/−3.83e-7; CEA rocket throat row Mach 0.904156 and 0.900426 at the two kink states); document only.
