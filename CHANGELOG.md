@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 16 (d)(iv) (H-20): records the report 634 test fact (through the provider, solving (3000 K, 2e6 Pa) first leaves T, M_CEA, γ_s and the condensed mass fractions at (2317 K, 1e5 Pa) exactly equal to a new provider) and separates it from the reused-`EqSolution` values γ_s 0.99760 and T 2327 K of report 631 §5; document only.
 - `MODEL_LIMITATIONS.md` item 4 (H-17): records the report 715 relative M_tot difference between the cea 3.3.4 API atomic masses and the table for golden g2–g8 chamber TP equilibria (0, 9.86e-9, 1.69e-7, 2.54e-7), defines the API side of the Al difference, and separates the test_h17d "Al has no CEA value" record from it; document only.
 - `MODEL_LIMITATIONS.md` item 14 (H-26): records the report 703 values (exponent changed on the T_m plateau only: frac1 0.9962/0.9930 of the rel_p_e difference at G-X1/G-X2; plateau γ_s 1.16 to 1.18, n_loc and γ_{s,T} 0.996 to 0.999; remaining +3.66e-04/+5.75e-04, origin not separated); document only.
 - `MODEL_LIMITATIONS.md` item 14 (H-26): records the report 699 values (formula with γ_s changing along the path: rel_p_e −3.63e-07/−2.74e-07/−5.53e-07/+2.75e-08 at S0/S−/S+/G-L1, +0.0957/+0.0820 at G-X1/G-X2, +2.49e-04/+1.89e-04 with n_loc; numerical-path n_grid 129 to 513 change in p_e 4.98e-14 to 2.35e-12); document only.
