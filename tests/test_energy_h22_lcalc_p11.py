@@ -81,3 +81,21 @@ def test_report_731_latent_heat_check_of_p11_is_accepted_with_recorded_relative_
     assert rec["L_input_J_per_kg"] == L_INPUT
     assert rec["L_calc_J_per_kg"] == pytest.approx(RECORDED_L_CALC, rel=1.0e-9)
     assert rec["relative_difference"] == pytest.approx(RECORDED_REL_DIFF, abs=1.0e-9)
+
+
+# Report 731 Q3 (run r877): d dependence of L_calc - L_CEA, d = factor * (default d_relative) T_m, other inputs as above.
+RECORDED_D_DEPENDENCE = ((0.1, 0.0033), (10.0, 0.2292))   # (factor, L_calc - L_CEA [J/kg]) of the report's display digits
+
+
+@pytest.mark.parametrize("factor, recorded", RECORDED_D_DEPENDENCE)
+def test_report_731_q3_l_calc_minus_l_cea_of_p11_at_scaled_d(setup, factor, recorded):
+    """Report 731 Q3 (run r877) and AUTO-20261214-06: L_calc - L_CEA of p11 with d_relative = factor x default (1/10 and 10 times;
+    the default 0.0238 J/kg is fixed above).  Recorded values 0.0033 and 0.2292 J/kg (4 decimals), compared with abs = 5e-5.  The 1/10
+    value (d about 2.3e-7 K) does not separate the effect of the CEA numerical resolution (limit of report 731 section 5).  The
+    product code is not changed; d is passed through the public d_relative argument of recovery.latent_heat_from_provider."""
+    from gribs.energy.isentrope import default_d_relative
+    recovery, e, M0, V_free0, B_e0, provider = setup
+    d = factor * default_d_relative(e.recovery.root_tolerance)
+    L = recovery.latent_heat_from_provider(e.condensed.transitions[0], V_free0, B_e0, provider, e.condensed, e.recovery,
+                                           d_relative=d)
+    assert L - RECORDED_L_CEA == pytest.approx(recorded, abs=5.0e-5)
