@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 13(b) (H-22): the 0.0033 / 0.2292 J/kg values at 1/10 and 10 times d now cite `test_report_731_q3_l_calc_minus_l_cea_of_p11_at_scaled_d` as their source (AUTO-20261214-06); document only.
 - `tests/test_energy_h22_lcalc_p11.py` (H-22): records the report 731 Q3 (run r877) d dependence of L_calc − L_CEA at p11 (0.0033 J/kg at 1/10 d, 0.2292 J/kg at 10 d, abs 5e-5); test only, skipped without `cea`.
 - `MODEL_LIMITATIONS.md` item 13(b) (H-22): records the report 731 (run r877) Q2/Q3 split of L_calc − L_input at p11 (92571.676 J/kg = input part 92571.652 + approximation part 0.0238 J/kg; 0.0033 / 0.0238 / 0.2292 J/kg at 1/10, 1, 10 times d; contributions inside the approximation part not separated); document only.
 - `MODEL_LIMITATIONS.md` item 13(b) (H-22): records the report 731 (run r877) p11 values (L_calc 1092571.68 J/kg, relative difference 0.0847, L_calc − L_CEA 0.024 J/kg at d and 0.0033 / 0.23 J/kg at 1/10 and 10 times d, L_input − L_CEA −92571.65 J/kg; pinned in `tests/test_energy_h22_lcalc_p11.py`, report 732); document only.
