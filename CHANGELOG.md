@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Added
+- `MODEL_LIMITATIONS.md` item 13(b) (H-22): records the report 731 (run r877) p11 values (L_calc 1092571.68 J/kg, relative difference 0.0847, L_calc − L_CEA 0.024 J/kg at d and 0.0033 / 0.23 J/kg at 1/10 and 10 times d, L_input − L_CEA −92571.65 J/kg; pinned in `tests/test_energy_h22_lcalc_p11.py`, report 732); document only.
 - `tests/test_energy_h22_lcalc_p11.py` (H-22): records the report 731 values for the p11 t = 0 condition (L_calc 1092571.6763053525 J/kg, L_calc − L_CEA 0.023805948672816157 J/kg, latent_heat_check relative_difference 0.08472824100510593); test only, skipped without `cea`.
 - `MODEL_LIMITATIONS.md` item 4 (H-17): records the report 727 species check (219 species with y > 0: formula-field atom counts agree 219, disagree 0; molar mass from parser atom counts and cea 3.3.4 atomic masses vs cea 3.3.4 species molar mass, max |rel diff| 1.8e-16; AL species molar mass rel diff 1.41e-6; B_e and M_tot not recomputed); document only.
 - `MODEL_LIMITATIONS.md` item 16 (d)(iv) (H-20): records the report 634 test fact (through the provider, solving (3000 K, 2e6 Pa) first leaves T, M_CEA, γ_s and the condensed mass fractions at (2317 K, 1e5 Pa) exactly equal to a new provider) and separates it from the reused-`EqSolution` values γ_s 0.99760 and T 2327 K of report 631 §5; document only.
