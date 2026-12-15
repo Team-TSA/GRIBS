@@ -20,6 +20,14 @@ needs the maintainer's explicit approval.
       When comparing golden outputs with the previous G0, normalize the version string on both sides first; in the
       v0.8.0-alpha trial run (r900) 24 `ballistics.png` files also differed in bytes, so name the png difference as
       intended only after confirming that it comes from the version text alone.
+      Report 759 (runs/r903_auto_auto-20261216-03): changing only the version string alters line 3 of `summary.txt`,
+      lines 4 (`program.version`) and 9 (`environment.program_version`) of `summary.json`, and the bytes of
+      `ballistics.png` in all 8 cases g1 to g8; restoring only the version note to the previous version makes the png
+      byte-identical again. The unit golden comparison normalizer (`runs/r478_v062_release_candidate/tools/normalize_summary.py`)
+      replaces only the strings 0.6.0-alpha, 0.6.1-alpha and 0.6.2-alpha, so a bump from 0.7.0-alpha onward reports
+      those three lines and the png as unintended differences; judge a version-bump commit by the G0 rule in
+      `gribs-a6-validation.md` §3.2 (three accepted kinds of difference, and png byte identity in a run with the version restored).
+      Accepting these lines in the unit comparison requires a way to pass the version lines to the comparison tool.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
