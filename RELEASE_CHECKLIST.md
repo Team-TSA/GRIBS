@@ -15,7 +15,11 @@ needs the maintainer's explicit approval.
 ## 2. Release-preparation changes
 
 - [ ] `PROGRAM_VERSION` updated; `SCHEMA_VERSION` changed only if the
-      configuration schema changed (with a migration step).
+      configuration schema changed (with a migration step). `PROGRAM_VERSION` is written into the golden outputs
+      `summary.json`, `summary.txt` and `ballistics.png`, so a version change alters them in every golden case g1 to g8.
+      When comparing golden outputs with the previous G0, normalize the version string on both sides first; in the
+      v0.8.0-alpha trial run (r900) 24 `ballistics.png` files also differed in bytes, so name the png difference as
+      intended only after confirming that it comes from the version text alone.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
