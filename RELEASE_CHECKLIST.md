@@ -29,7 +29,10 @@ needs the maintainer's explicit approval.
       `gribs-a6-validation.md` §3.2 (three accepted kinds of difference, and png byte identity in a run with the version restored).
       Accepting these lines in the unit comparison requires a way to pass the version lines to the comparison tool.
       The tracked golden reference outputs are only `results_golden_g1` to `results_golden_g6`; `cases/golden` g7 and g8 have no reference output directory.
-      In those six, `summary.txt` line 3, `program.version` and `environment.program_version` of `summary.json` record 0.5.0-alpha (pinned by `tests/test_release_golden_version_lines.py`), which differs from `PROGRAM_VERSION`, so a version-bump commit does not rewrite them and the version-line difference appears in the outputs newly generated at bump time (report 759).
+      In those six, `summary.txt` line 3, `program.version` and `environment.program_version` of `summary.json` record 0.5.0-alpha (pinned by `tests/test_release_golden_version_lines.py`), which differs from `PROGRAM_VERSION`, so a version-bump commit does not rewrite them and the version-line difference appears in the outputs newly generated at bump time (report 759; report 766, commit a39e229).
+      The units AUTO-20261216-17 and AUTO-20261216-20, which raise the version to 0.8.0-alpha, both stopped at the unit golden comparison, which judged the differences in `summary.txt` and `summary.json` of g1 to g8 as "intended differences: none"; naming the version lines (`summary.txt` line 3, `program.version`, `environment.program_version`, report 759 Q1) in the pre-registration did not pass them to the comparison.
+      The G0 rule in `gribs-a6-validation.md` §3.2 requires `ballistics.png` to be byte-identical, and in report 759 Q3 the version string is drawn in the figure, so a run with only the version changed gave different png bytes in all of g1 to g8.
+      A version-bump commit therefore does not pass the unit verification until the comparison tool accepts a named list of intended differences and the handling of the png is decided; this needs a change on the development-loop harness side.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
