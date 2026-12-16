@@ -1,0 +1,35 @@
+case	file	line	kind	before	after	source
+g1	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g1	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g1	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g1	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g2	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g2	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g2	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g2	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g3	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g3	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g3	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g3	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g4	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g4	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g4	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g4	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g5	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g5	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g5	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g5	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g6	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g6	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g6	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g6	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g7	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g7	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g7	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g7	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+g8	summary.txt	3	line	GRIBS v0.7.0-alpha   (schema 0.5.0-alpha)	GRIBS v0.8.0-alpha   (schema 0.5.0-alpha)	report 759 Q1/Q3
+g8	summary.json	4	line	"version": "0.7.0-alpha",	"version": "0.8.0-alpha",	report 759 Q1/Q3
+g8	summary.json	9	line	"program_version": "0.7.0-alpha",	"program_version": "0.8.0-alpha",	report 759 Q1/Q3
+g8	ballistics.png		binary	0.7.0-alpha	0.8.0-alpha	report 759 Q1/Q3
+# g7 and g8 have no tracked reference output; their line positions and forms are copied from g1-g6 (tests/test_release_golden_version_lines.py pins g1-g6 only) and are not checked against a g7/g8 output.
+# before is PROGRAM_VERSION 0.7.0-alpha (src/gribs/_version.py); the schema version in summary.txt line 3 stays 0.5.0-alpha (SCHEMA_VERSION in src/gribs/constants.py). Leading spaces of the summary.json lines are omitted.
