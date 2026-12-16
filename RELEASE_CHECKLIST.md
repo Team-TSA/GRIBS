@@ -28,6 +28,8 @@ needs the maintainer's explicit approval.
       those three lines and the png as unintended differences; judge a version-bump commit by the G0 rule in
       `gribs-a6-validation.md` §3.2 (three accepted kinds of difference, and png byte identity in a run with the version restored).
       Accepting these lines in the unit comparison requires a way to pass the version lines to the comparison tool.
+      The tracked golden reference outputs are only `results_golden_g1` to `results_golden_g6`; `cases/golden` g7 and g8 have no reference output directory.
+      In those six, `summary.txt` line 3, `program.version` and `environment.program_version` of `summary.json` record 0.5.0-alpha (pinned by `tests/test_release_golden_version_lines.py`), which differs from `PROGRAM_VERSION`, so a version-bump commit does not rewrite them and the version-line difference appears in the outputs newly generated at bump time (report 759).
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
