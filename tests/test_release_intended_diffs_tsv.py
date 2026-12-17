@@ -7,9 +7,8 @@ ballistics.png) for g1 .. g8. Only g1 .. g6 have tracked reference outputs;
 g7 and g8 are not checked against a file.
 """
 
-from pathlib import Path
-
 import re
+from pathlib import Path
 
 import pytest
 
