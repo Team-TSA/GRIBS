@@ -12,6 +12,9 @@ needs the maintainer's explicit approval.
       a documented known limitation). Scope of v0.8.0-alpha: A-6 stage 2 completed;
       `PROGRAM_VERSION` 0.8.0-alpha; program file name stays `GRIBS_v0.7.0-alpha.py`;
       `SCHEMA_VERSION` unchanged (0.5.0-alpha).
+      `PROGRAM_VERSION` is 0.8.0-alpha but the program file is still `GRIBS_v0.7.0-alpha.py`: the rename unit AUTO-20261218-01 stopped because `git mv` is not permitted for the loop implementer.
+      After AUTO-20261218-03 (commit 9cd0aab) the rename changes only these: `git mv` of the program file, the program file name in `README.md`, the usage text in the program file itself, the first sentence of the [v0.8.0-alpha] section of `CHANGELOG.md`, and the comment on line 11 of `tests/test_release_version_consistency.py`.
+      G0 is run after the rename.
 - [ ] Release name and title decided.
 
 ## 2. Release-preparation changes
