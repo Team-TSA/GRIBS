@@ -35,6 +35,7 @@ needs the maintainer's explicit approval.
       A version-bump commit therefore does not pass the unit verification until the comparison tool accepts a named list of intended differences and the handling of the png is decided; this needs a change on the development-loop harness side.
       The intended differences of that bump are listed one per row in `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` (columns case, file, line, kind, before, after, source).
       This file is the input to give the harness comparison once it accepts a named list of intended differences.
+      The rows of g1 to g6 match the lines of the tracked reference outputs character for character, including leading whitespace in `summary.json` (checked by `tests/test_release_intended_diffs_tsv.py`); the rows of g7 and g8 stay inferred because their reference outputs are not tracked.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
