@@ -3,7 +3,7 @@
 """Run the Phase A-3 numerical-convergence and event-policy sweep.
 
 This harness adapts the historical investigation preserved under
-Specification/ to the current GRIBS v0.7.0-alpha implementation.
+Specification/ to the current GRIBS v0.8.0-alpha implementation.
 
 It intentionally loads the current single-file GRIBS module dynamically.
 Migration into gribs/numerics/sweep.py belongs to the later package

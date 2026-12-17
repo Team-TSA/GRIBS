@@ -1,7 +1,7 @@
 # Public release checklist
 
-Checklist for publishing a GRIBS release (current target: v0.7.0-alpha,
-the first release after v0.6.2-alpha). Each step that runs tests, changes history or publishes anything
+Checklist for publishing a GRIBS release (current target: v0.8.0-alpha,
+the first release after v0.7.0-alpha). Each step that runs tests, changes history or publishes anything
 needs the maintainer's explicit approval.
 
 ## 1. Decisions recorded before preparation
@@ -9,7 +9,9 @@ needs the maintainer's explicit approval.
 - [ ] Scope of the release decided (v0.7.0-alpha: A-6 stage 1 (package split, Python
       interface), P5 and A-9, and A-6 stage 2 (opt-in energy mode, marked experimental);
       program file renamed to `GRIBS_v0.7.0-alpha.py`; `SCHEMA_VERSION` unchanged; G4a still
-      a documented known limitation).
+      a documented known limitation). Scope of v0.8.0-alpha: A-6 stage 2 completed;
+      `PROGRAM_VERSION` 0.8.0-alpha; program file name stays `GRIBS_v0.7.0-alpha.py`;
+      `SCHEMA_VERSION` unchanged (0.5.0-alpha).
 - [ ] Release name and title decided.
 
 ## 2. Release-preparation changes

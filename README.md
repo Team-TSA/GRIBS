@@ -2,7 +2,7 @@
 
 GRIBS is a JSON-configured transient internal-ballistics simulator for solid rocket motors. It models cylindrical-bore grain regression, unsteady chamber pressure, choked and unchoked nozzle flow, optional flow separation, optional erosive burning, optional throat erosion, and post-burnout blowdown.
 
-**Current release:** v0.7.0-alpha — package split and Python interface; opt-in energy mode (experimental)  
+**Current release:** v0.8.0-alpha — package split and Python interface; opt-in energy mode (experimental)  
 **Release status:** Alpha research software. Physical validity has not been established; the comparison with the CEA reference `c*` (gate G4a) has not passed, and reported-data / experimental reproduction (G4b) and the release gate (G5) are not complete. Results must not be used for production, safety-critical, or design decisions without independent validation. See [Validation status](#validation-status) and [Known limitations](#known-limitations).
 
 ## Highlights
@@ -185,7 +185,7 @@ The current configuration schema is:
 }
 ```
 
-The configuration schema did not change in v0.6.0-alpha, v0.6.1-alpha, v0.6.2-alpha or v0.7.0-alpha: it is still `0.5.0-alpha`, so v0.5.0-alpha configurations are used as they are. Configurations with schema `0.4.4-alpha`, `0.4.3-alpha` or `0.3.0-alpha` are migrated automatically when loaded where possible, and the migration notes are recorded in `summary.json`; a configuration that selects a removed backend is rejected. Other schema values are rejected.
+The configuration schema did not change in v0.6.0-alpha, v0.6.1-alpha, v0.6.2-alpha, v0.7.0-alpha or v0.8.0-alpha: it is still `0.5.0-alpha`, so v0.5.0-alpha configurations are used as they are. Configurations with schema `0.4.4-alpha`, `0.4.3-alpha` or `0.3.0-alpha` are migrated automatically when loaded where possible, and the migration notes are recorded in `summary.json`; a configuration that selects a removed backend is rejected. Other schema values are rejected.
 
 ## Thermochemistry backend selection
 
@@ -412,7 +412,7 @@ Added in v0.7.0-alpha. The package `gribs` (`src/gribs/`) has three public names
 
 - `gribs.run_simulation(config_path, *, backend_override=None)` runs one configuration file and returns a `gribs.Result`. `backend_override` has the meaning of `--backend`. It calls the same functions in the same order as the command line.
 - `gribs.Result` is a frozen dataclass with the `summary.json` sections `program`, `configuration_source`, `configuration_migration`, `original_configuration`, `resolved_configuration`, `derived_inputs`, `two_phase_model`, `thermochemistry` and `summary` (the `results` section), plus `history` (the arrays `time_history.csv` is written from), `integration_budget` and `run_passed` (the verdict for which the command line exits with a nonzero code when it is false). The properties `warnings` and `program_version` read `summary["warnings"]` and `program["version"]`.
-- `gribs.__version__` is the program version (`0.7.0-alpha`). The version `0.7.0a0` in `pyproject.toml` is the PEP 440 form of the release version; it is not reported anywhere.
+- `gribs.__version__` is the program version (`0.8.0-alpha`). The version `0.8.0a0` in `pyproject.toml` is the PEP 440 form of the release version; it is not reported anywhere.
 
 ```python
 import gribs   # with src/ on the import path, for example: PYTHONPATH=src python example.py
@@ -604,7 +604,7 @@ example calculation and are not validated design recommendations.*
 
 ## Validation status
 
-GRIBS v0.7.0-alpha is alpha research software. **Its physical validity has not been established.** The evidence below fixes the reproducibility of the software and the internal numerical consistency of its use of NASA CEA within stated limits. It is not experimental validation, not independent verification, and not a qualification for any application. The gates G0–G5 are the project's Phase A acceptance steps.
+GRIBS v0.8.0-alpha is alpha research software. **Its physical validity has not been established.** The evidence below fixes the reproducibility of the software and the internal numerical consistency of its use of NASA CEA within stated limits. It is not experimental validation, not independent verification, and not a qualification for any application. The gates G0–G5 are the project's Phase A acceptance steps.
 
 - **G0 — evidence fixation (reproducibility): approved for revision `7854d6d` (the v0.7.0-alpha release commit), for revision `bc310dc` (the parent of the release commit), for revision `2bd5ec5` (A-6 stage 2; not itself a release), for revision `3c0c98c` (the v0.6.2-alpha release commit), for revision `cf91f97` (the v0.6.1-alpha release commit) and, separately, for revision `4e7896a` (the v0.6.0-alpha release commit).** Earlier code revisions, including `6ec2e6b` and `236ad1e`, were approved separately. The approval of `4e7896a` is limited to that revision, the recorded environment and the following objects:
   - environment: Ubuntu 26.04.1 LTS, Linux 7.0.0-42, glibc 2.43, Python 3.14.4, cea 3.3.4 (with recorded library and data-file hashes), NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2, pytest 9.1.1;
