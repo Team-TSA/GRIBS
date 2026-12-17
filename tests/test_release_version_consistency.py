@@ -53,4 +53,4 @@ def test_citation_version_is_program_version():
 
 
 def test_recorded_values_at_current_release():
-    assert (_program_version(), _pyproject_version(), _citation_version()) == ("0.7.0-alpha", "0.7.0a0", "0.7.0-alpha")
+    assert (_program_version(), _pyproject_version(), _citation_version()) == ("0.8.0-alpha", "0.8.0a0", "0.8.0-alpha")
