@@ -27,7 +27,10 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MAIN = ROOT / "GRIBS_v0.7.0-alpha.py"
+_BODIES = sorted(ROOT.glob("GRIBS_v*.py"))
+if len(_BODIES) != 1:
+    raise RuntimeError(f"expected exactly one GRIBS_v*.py, found {[b.name for b in _BODIES]}")
+MAIN = _BODIES[0]
 GOLD = ROOT / "cases" / "golden"
 spec = importlib.util.spec_from_file_location("gribs_nonfinite_inputs", MAIN)
 gribs = importlib.util.module_from_spec(spec)

@@ -29,7 +29,11 @@ import pytest
 pytest.importorskip("cea")
 
 _GOLDEN_DIR = Path(__file__).resolve().parent.parent / "cases" / "golden"
-_MAIN = Path(__file__).resolve().parent.parent / "GRIBS_v0.7.0-alpha.py"
+_ROOT = Path(__file__).resolve().parent.parent
+_BODIES = sorted(_ROOT.glob("GRIBS_v*.py"))
+if len(_BODIES) != 1:
+    raise RuntimeError(f"expected exactly one GRIBS_v*.py, found {[b.name for b in _BODIES]}")
+_MAIN = _BODIES[0]
 
 _ALLOWED = {"choked", "separated", "subsonic"}
 

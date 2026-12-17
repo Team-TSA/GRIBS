@@ -35,7 +35,11 @@ from typing import Any, Sequence
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_GRIBS_PATH = REPOSITORY_ROOT / "GRIBS_v0.7.0-alpha.py"
+_GRIBS_CANDIDATES = sorted(REPOSITORY_ROOT.glob("GRIBS_v*.py"))
+# Exactly one entry file -> that path; otherwise keep a Path of the former form and let the runtime existence check report it.
+DEFAULT_GRIBS_PATH = (
+    _GRIBS_CANDIDATES[0] if len(_GRIBS_CANDIDATES) == 1 else REPOSITORY_ROOT / "GRIBS_v*.py"
+)
 DEFAULT_CONFIG_PATH = REPOSITORY_ROOT / "gribs_config.json"
 DEFAULT_SWEEP_CONFIG_PATH = (
     REPOSITORY_ROOT / "tools" / "convergence_sweep_config.json"
