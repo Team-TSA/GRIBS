@@ -36,6 +36,8 @@ needs the maintainer's explicit approval.
       The intended differences of that bump are listed one per row in `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` (columns case, file, line, kind, before, after, source).
       This file is the input to give the harness comparison once it accepts a named list of intended differences.
       The rows of g1 to g6 match the lines of the tracked reference outputs character for character, including leading whitespace in `summary.json` (checked by `tests/test_release_intended_diffs_tsv.py`); the rows of g7 and g8 stay inferred because their reference outputs are not tracked.
+      `tools/g0_intended_diffs_check.py --tsv <list> --base <dir> --new <dir> [--cases g1,g2]` compares the golden outputs of base and new against the list and returns exit code 1 for a difference that is not in the list or a listed difference that did not occur (0 when all match); when `--cases` is not given, a case whose `results_golden_gN` exists in neither base nor new (g7, g8) is printed as SKIP and is not counted in the exit code.
+      The golden comparison of a version-bump unit has to be made with this tool or a comparison tool that makes the same judgement (cause of the stops of AUTO-20261216-17 and -20).
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
