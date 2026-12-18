@@ -44,6 +44,9 @@ needs the maintainer's explicit approval.
       The rows of g1 to g6 match the lines of the tracked reference outputs character for character, including leading whitespace in `summary.json` (checked by `tests/test_release_intended_diffs_tsv.py`); the rows of g7 and g8 stay inferred because their reference outputs are not tracked.
       `tools/g0_intended_diffs_check.py --tsv <list> --base <dir> --new <dir> [--cases g1,g2]` compares the golden outputs of base and new against the list and returns exit code 1 for a difference that is not in the list or a listed difference that did not occur (0 when all match); when `--cases` is not given, a case whose `results_golden_gN` exists in neither base nor new (g7, g8) is printed as SKIP and is not counted in the exit code.
       The golden comparison of a version-bump unit has to be made with this tool or a comparison tool that makes the same judgement (cause of the stops of AUTO-20261216-17 and -20).
+      The G0 of AUTO-20261218-26 stopped at the golden comparison of g1 to g8 with violations=24 (3 rows each: `ballistics.png`, `summary.json`, `summary.txt`); report 797 (AUTO-20261218-27) shows that after normalizing the version string, no difference between v0.7.0-alpha (7854d6d) and main is left outside the version-only differences of report 759, so Q2 assigned 0 commits (the 5 trees tried in round 0, 71e226d, 48bc9a7, 573d3bc, 1b36fda and 183f582, gave 0 differing cases against the base).
+      AUTO-20261218-28 therefore ended without a commit: `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` is already on main (commits 8053dc7 and 0a8c9d0) and was not rebuilt.
+      The base to compare against when G0 is rerun is the commit 7854d6d of the `v0.7.0-alpha` tag.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
