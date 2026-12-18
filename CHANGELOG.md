@@ -4,6 +4,9 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+- `docs/G0/G0_APPROVAL_5a61b16_2026-12-19.txt`: records the G0 approval of the v0.8.0-alpha release commit `5a61b16` from report 805 (AUTO-20261219-01); the file is written from the report and is not a copy of the original G0 output; document only.
+
 ## [v0.8.0-alpha] - 2026-12-17
 
 The program file is renamed from `GRIBS_v0.7.0-alpha.py` to `GRIBS_v0.8.0-alpha.py`; the old file name is not kept. Scripts that call the old file name must be updated.
