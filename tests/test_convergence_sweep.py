@@ -543,3 +543,22 @@ def test_acceptance_summary_records_enforcement_flag(harness):
     )
 
     assert summary["enforced"] is True
+
+
+def test_default_gribs_path_points_to_the_single_entry_file(harness):
+    candidates = sorted(REPOSITORY_ROOT.glob("GRIBS_v*.py"))
+
+    assert len(candidates) == 1
+    assert harness.DEFAULT_GRIBS_PATH.resolve() == candidates[0].resolve()
+    assert harness.DEFAULT_GRIBS_PATH.is_file()
+
+
+def test_load_gribs_raises_for_the_wildcard_default_used_without_a_single_entry_file(harness):
+    wildcard_default = harness.REPOSITORY_ROOT / "GRIBS_v*.py"
+
+    with pytest.raises(FileNotFoundError) as excinfo:
+        harness.load_gribs(wildcard_default)
+
+    message = str(excinfo.value)
+    assert "GRIBS module not found" in message
+    assert "GRIBS_v*.py" in message
