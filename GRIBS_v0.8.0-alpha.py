@@ -161,9 +161,9 @@ OUTPUT
   All user inputs are read from gribs_config.json beside this script.
   Select thermochemistry.backend in that file.  An alternative complete
   configuration may be supplied with:
-      python GRIBS_v0.7.0-alpha.py --config another_config.json
+      python GRIBS_v0.8.0-alpha.py --config another_config.json
   Run numerical self-tests only with:
-      python GRIBS_v0.7.0-alpha.py --selftest
+      python GRIBS_v0.8.0-alpha.py --selftest
 
 --------------------------------------------------------------------------------
 STATUS / LIMITATIONS

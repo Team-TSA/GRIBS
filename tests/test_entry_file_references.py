@@ -1,28 +1,25 @@
-"""Tracked text files that spell the entry file's old name (RELEASE_CHECKLIST.md section 2, rename preparation).
+"""The entry file's name after the rename (RELEASE_CHECKLIST.md section 2).
 
-The set of files is recorded so that the rename of the entry file (git mv to the v0.8.0-alpha name) updates every
-reference that must change, and so that a new direct reference to the old name is noticed. Behaviour is not changed.
-The old name is assembled below so that this file does not contain it."""
+The entry file is GRIBS_v<PROGRAM_VERSION>.py. The old name (v0.7.0-alpha) is kept only in past records
+(CHANGELOG.md, the G0 record of 2026-11-20); no other tracked text file spells it. Behaviour is not changed.
+The names are assembled below so that this file does not contain the old name."""
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OLD_NAME = "GRIBS_v" + "0.7.0-alpha"
+sys.path.insert(0, str(ROOT / "src"))
 
-# Updated in the rename unit (they refer to the entry file as it is now):
-UPDATE_IN_RENAME = {
-    "GRIBS_v" + "0.7.0-alpha.py",  # the entry file itself (usage text; the file is renamed by git mv)
-    "README.md",                   # run instructions
-    "RELEASE_CHECKLIST.md",        # section 2 rename procedure (wording is revised with the rename)
-}
+from gribs._version import PROGRAM_VERSION  # noqa: E402
+
+OLD_NAME = "GRIBS_v" + "0.7.0-alpha"
+NEW_ENTRY = "GRIBS_v" + "0.8.0-alpha" + ".py"
 
 # Kept as past records (the old name is the historical fact there):
 KEEP_AS_RECORD = {
-    "CHANGELOG.md",                                         # past version sections (and the [v0.8.0-alpha] first sentence, updated in the rename)
+    "CHANGELOG.md",                                         # past version sections and the [v0.8.0-alpha] rename sentence
     "docs/G0/G0_REPRODUCTION_bc310dc_2026-11-20.txt",       # G0 record of 2026-11-20
 }
-
-RECORDED = UPDATE_IN_RENAME | KEEP_AS_RECORD
 
 _SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "node_modules"}
 
@@ -51,9 +48,22 @@ def _files_with_old_name():
     return found
 
 
-def test_tracked_files_with_old_entry_name_match_record():
-    assert _files_with_old_name() == RECORDED
+def test_old_entry_name_remains_only_in_past_records():
+    assert _files_with_old_name() == KEEP_AS_RECORD
 
 
-def test_record_is_partitioned():
-    assert not (UPDATE_IN_RENAME & KEEP_AS_RECORD)
+def test_old_entry_name_absent_from_live_files():
+    found = _files_with_old_name()
+    for rel in ["README.md", "RELEASE_CHECKLIST.md", NEW_ENTRY]:
+        assert rel not in found
+    for rel in found:
+        assert not rel.startswith(("tests/", "tools/", ".github/")), rel
+
+
+def test_new_entry_file_exists_and_old_does_not():
+    assert (ROOT / NEW_ENTRY).is_file()
+    assert not (ROOT / (OLD_NAME + ".py")).exists()
+
+
+def test_entry_file_name_matches_program_version():
+    assert NEW_ENTRY == f"GRIBS_v{PROGRAM_VERSION}.py"

@@ -8,13 +8,13 @@ needs the maintainer's explicit approval.
 
 - [ ] Scope of the release decided (v0.7.0-alpha: A-6 stage 1 (package split, Python
       interface), P5 and A-9, and A-6 stage 2 (opt-in energy mode, marked experimental);
-      program file renamed to `GRIBS_v0.7.0-alpha.py`; `SCHEMA_VERSION` unchanged; G4a still
+      program file renamed to the v0.7.0-alpha name; `SCHEMA_VERSION` unchanged; G4a still
       a documented known limitation). Scope of v0.8.0-alpha: A-6 stage 2 completed;
-      `PROGRAM_VERSION` 0.8.0-alpha; program file name stays `GRIBS_v0.7.0-alpha.py`;
+      `PROGRAM_VERSION` 0.8.0-alpha; program file renamed to `GRIBS_v0.8.0-alpha.py`;
       `SCHEMA_VERSION` unchanged (0.5.0-alpha).
-      `PROGRAM_VERSION` is 0.8.0-alpha but the program file is still `GRIBS_v0.7.0-alpha.py`: the rename unit AUTO-20261218-01 stopped because `git mv` is not permitted for the loop implementer.
+      The rename unit AUTO-20261218-01 stopped because `git mv` was not permitted for the loop implementer; the rename was done in AUTO-20261218-25 (`git mv` to `GRIBS_v0.8.0-alpha.py`).
       After AUTO-20261218-03 (commit 9cd0aab) the rename changes only these: `git mv` of the program file, the program file name in `README.md`, the usage text in the program file itself, the first sentence of the [v0.8.0-alpha] section of `CHANGELOG.md`; the comment on line 11 of `tests/test_release_version_consistency.py` was already updated to the v0.8.0-alpha recorded values (0.8.0-alpha / 0.8.0a0 / 0.8.0-alpha) in commit bc7a9ed.
-      Of section 2, `CITATION.cff` (version 0.8.0-alpha, date-released 2026-12-17) is done and checked by `tests/test_release_version_consistency.py`; what remains before G0 is the rename of the entry file (`GRIBS_v0.7.0-alpha.py` to `GRIBS_v0.8.0-alpha.py`) and the update of the references that the rename changes.
+      Of section 2, `CITATION.cff` (version 0.8.0-alpha, date-released 2026-12-17) is done and checked by `tests/test_release_version_consistency.py`; the entry file is renamed to `GRIBS_v0.8.0-alpha.py` and the references that the rename changes are updated (`tests/test_entry_file_references.py`).
       G0 is run after the rename.
 - [ ] Release name and title decided.
 

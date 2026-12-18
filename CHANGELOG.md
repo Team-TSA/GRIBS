@@ -12,7 +12,7 @@ All notable changes to GRIBS are documented in this file.
 
 ## [v0.8.0-alpha] - 2026-12-17
 
-The program file name stays `GRIBS_v0.7.0-alpha.py` in this release.
+The program file is renamed from `GRIBS_v0.7.0-alpha.py` to `GRIBS_v0.8.0-alpha.py`; the old file name is not kept. Scripts that call the old file name must be updated.
 
 ### Added
 - `MODEL_LIMITATIONS.md` item 13(b) (H-22): the 0.0033 / 0.2292 J/kg values at 1/10 and 10 times d now cite `test_report_731_q3_l_calc_minus_l_cea_of_p11_at_scaled_d` as their source (AUTO-20261214-06); document only.
