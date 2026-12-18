@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Recorded values at v0.7.0-alpha: PROGRAM_VERSION "0.7.0-alpha", pyproject.toml "0.7.0a0", CITATION.cff "0.7.0-alpha".
+# Recorded values at v0.8.0-alpha: PROGRAM_VERSION "0.8.0-alpha", pyproject.toml "0.8.0a0", CITATION.cff "0.8.0-alpha".
 
 
 def _program_version():
