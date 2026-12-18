@@ -52,6 +52,9 @@ needs the maintainer's explicit approval.
       In report 797 (run r942) Q1, after normalizing both version strings `0.7.0-alpha` and `0.8.0-alpha` and the run directory, the summary differences were 0, and `ballistics.png` was byte-identical once the figure version was set back.
       The harness was changed on 2026-12-18 for the three points that were open before the next G0: (1) when the version differs from the previous tag, the harness compares byte by byte the golden outputs of the new tree with only the new version string set back to the previous version (version_bump, including `ballistics.png`) against the base (v0.7.0-alpha, 7854d6d), instead of checking against `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv`; the TSV stays as a record; (2) the golden rows of the G0 table now carry the violations=N of the comparison tool, so the table and the comparison result match; (3) keeping the golden outputs of the base (7854d6d) as run evidence is not implemented yet and remains open.
       Basis: report 797 (run r942) Q1, where with the version set back `ballistics.png` was byte-identical and the normalized summary differences were 0.
+      The third G0 (AUTO-20261218-36, report 805, run r951) compared the golden outputs of new (version set back) and base (7854d6d) with violations=0; the comparison as is (without the set-back) gave violations=24 and is kept as a record only.
+      The decision was approve; the tag `v0.8.0-alpha` points to 5a61b16 and the GitHub Release has been created.
+      The G0 record is `docs/G0/G0_APPROVAL_5a61b16_2026-12-19.txt`.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
