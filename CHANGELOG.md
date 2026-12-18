@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Tests
+- `tests/test_energy_h03_golden_g5_no_transitions.py`: records by reading the JSON only (no CEA, no skip) that `cases/golden/g5_high_condensed_ap_al.json` has no transitions key, and that its reactants are NH4CLO4(I)/AL(cr)/C4H6,butadiene at 68.0/18.0/14.0 wt% (report 816 section Q2, run r959); behaviour unchanged.
 - `tests/test_energy_h03_tm_not_passed_to_provider.py`: records with `ast` (no CEA needed, no skip) that the `CEATPProvider(...)` call in `wiring.py` has the 10 keywords `products_from_reactants` ... `cache` and none of `T_m`/`transition`/`latent`, and that `CEATPProvider.__init__` has no such argument (report 816 section 5 Q1, run r959); behaviour unchanged.
 
 ### Documentation
