@@ -47,6 +47,7 @@ needs the maintainer's explicit approval.
       The G0 of AUTO-20261218-26 stopped at the golden comparison of g1 to g8 with violations=24 (3 rows each: `ballistics.png`, `summary.json`, `summary.txt`); report 797 (AUTO-20261218-27) shows that after normalizing the version string, no difference between v0.7.0-alpha (7854d6d) and main is left outside the version-only differences of report 759, so Q2 assigned 0 commits (the 5 trees tried in round 0, 71e226d, 48bc9a7, 573d3bc, 1b36fda and 183f582, gave 0 differing cases against the base).
       AUTO-20261218-28 therefore ended without a commit: `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` is already on main (commits 8053dc7 and 0a8c9d0) and was not rebuilt.
       The base to compare against when G0 is rerun is the commit 7854d6d of the `v0.7.0-alpha` tag.
+      In that rerun, normalize the version strings `0.7.0-alpha` and `0.8.0-alpha` on both sides, and check `ballistics.png` by the figure rule of `gribs-a6-validation.md` §3.2 (byte-identical in a run with only the figure version set back); basis: report 797 Q1.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
