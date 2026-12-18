@@ -7,6 +7,7 @@ All notable changes to GRIBS are documented in this file.
 ### Changed
 - Three tests and `convergence_sweep.py` resolve the program file as the single `GRIBS_v*.py` instead of a hardcoded name, so the rename of the program file needs only `git mv` and documents (AUTO-20261218-03, commit 9cd0aab); test and tool only.
 - `RELEASE_CHECKLIST.md` records that the rename (AUTO-20261218-01) stopped because `git mv` is not permitted for the loop implementer, the steps that remain for the rename, and that G0 is run after it (AUTO-20261218-04); document only.
+- `tests/test_convergence_sweep.py` checks that `DEFAULT_GRIBS_PATH` in `tools/convergence_sweep.py` points to the single `GRIBS_v*.py` in the repository root, and that `load_gribs` raises `FileNotFoundError` for the default `REPOSITORY_ROOT / "GRIBS_v*.py"` when the entry file is not a single file (AUTO-20261218-05, commit edeba4c); test only.
 
 ## [v0.8.0-alpha] - 2026-12-17
 
