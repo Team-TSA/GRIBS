@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Tests
+- `tests/test_energy_h25_exit_out_of_range_w064.py`: records with real CEA (skipped without the `cea` package) that the numerical path raises `ExitOutOfRangeError` (`E_ENERGY_EXIT_OUT_OF_RANGE`, G stops decreasing at p = 569099.2907921495 Pa, rel 1e-6) for the g5-derived composition with w_Al 0.064, p_c = 1 MPa, k = 1.5, eps = 4, A_t = 1e-3 m^2, and that w_Al 0.068 goes through with throat_class `inside_plateau` (report 369, run r617, contract 164 section 11 H-25); behaviour unchanged.
 - `tests/test_energy_h03_golden_g5_no_transitions.py`: records by reading the JSON only (no CEA, no skip) that `cases/golden/g5_high_condensed_ap_al.json` has no transitions key, and that its reactants are NH4CLO4(I)/AL(cr)/C4H6,butadiene at 68.0/18.0/14.0 wt% (report 816 section Q2, run r959); behaviour unchanged.
 - `tests/test_energy_h03_tm_not_passed_to_provider.py`: records with `ast` (no CEA needed, no skip) that the `CEATPProvider(...)` call in `wiring.py` has the 10 keywords `products_from_reactants` ... `cache` and none of `T_m`/`transition`/`latent`, and that `CEATPProvider.__init__` has no such argument (report 816 section 5 Q1, run r959); behaviour unchanged.
 
