@@ -48,6 +48,9 @@ needs the maintainer's explicit approval.
       AUTO-20261218-28 therefore ended without a commit: `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` is already on main (commits 8053dc7 and 0a8c9d0) and was not rebuilt.
       The base to compare against when G0 is rerun is the commit 7854d6d of the `v0.7.0-alpha` tag.
       In that rerun, normalize the version strings `0.7.0-alpha` and `0.8.0-alpha` on both sides, and check `ballistics.png` by the figure rule of `gribs-a6-validation.md` §3.2 (byte-identical in a run with only the figure version set back); basis: report 797 Q1.
+      The G0 of AUTO-20261218-31 also stopped: `out/golden_compare.txt` of its G0 golden comparison showed violations=24 (g1 to g8 x `ballistics.png`, `summary.json`, `summary.txt`), with "intended differences: none" on every row, while the G0 table and `gate_result.json` gave an empty violations list (pass), which did not match the comparison result.
+      In report 797 (run r942) Q1, after normalizing both version strings `0.7.0-alpha` and `0.8.0-alpha` and the run directory, the summary differences were 0, and `ballistics.png` was byte-identical once the figure version was set back.
+      Before the next G0, the G0 comparison has to (1) normalize both version strings and check the differences against `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` as the intended differences, (2) give a G0 table result that equals the violations of the comparison, and (3) keep the golden outputs of the base (7854d6d) as run evidence.
 - [ ] Program file renamed to `GRIBS_v<version>.py`; hard-coded references in
       tests and tools updated; historical text ("since v…") left unchanged.
 - [ ] README: current release, file names, schema example, validation status,
