@@ -1,0 +1,38 @@
+# STATUS: APPROVED. G0 approval record for 5a61b16 (v0.8.0-alpha release commit; version string 0.8.0-alpha; 2026-12-19, report 805).
+# Repository copy written from report 805 of the working records (not part of this repository); it is NOT a byte-identical copy of an original record.
+# The paths it cites (runs/..., out/..., logs/...) are working records outside this repository.
+# Note: commits made after 5a61b16, including the one that added this file, were not themselves put through G0.
+
+revision: 5a61b1663795f57ad1b35389e5300e8bf00bbaf0 (tag v0.8.0-alpha, annotated; the tag object points to 5a61b16)
+base: v0.7.0-alpha (7854d6db0b)
+run: runs/r951_auto_release_v0-8-0-alpha (G0 reproduction in a validation copy, RELEASE_CHECKLIST section 3)
+
+G0 results (report 805 section 1):
+  file list (validation copy of new vs git ls-tree): match
+  environment (env_manifest lines 1-38 vs r478): 8 lines differ; record only by pre-registration (not used for the decision)
+  changed files vs intended-difference list: 98 changed files, all inside the list (out/changed_files.txt)
+  tests/red: difference 0
+  base measurement: measured anew (7854d6db0b2e-a871619e9e127eee)
+  comparison-tool control (golden: violations 0 on equivalent input, a 1-byte change detected by name): passed
+  pytest: new passed 1521, skipped 1; base passed 1118, skipped 1; skipped difference 0 (pre-registered 0)
+  pytest with CEA hidden: same set of 26 as base (25 failed + 1 collection error)
+  golden g1-g8 (version bump 0.7.0-alpha -> 0.8.0-alpha; new with the version reverted vs base): violations=0
+    base vs new as is: violations=24 (record only; the difference is the version string)
+  run_simulation vs CLI (api_vs_golden): exit 0
+  --version: differs (allowed by pre-registration); --help: differs (allowed); the differences are the version string and the entry file name only
+  --selftest: exit 0
+  lint (ruff F, set of lines): difference 0
+  census: difference 0
+  G1 probes (g1_cmd_v2.sh, g1_out_compare.py): TOTAL leaves=4869 diffs=13; all 13 are identification fields
+    (body_identity, entry, main, sha256, package_tree_digest); package_files 40 -> 43 is the three new modules
+    gribs.energy.isentrope, isentrope_flow and numerical_path; a51_species_probe.csv and stdout are byte-equal; g1_gap and g1_gap_mid diffs=0
+  secret_scan: 0 hits
+
+decision (AI, automatic): approve. Approval record entry 386 (lines 21201 -> 21228).
+  Basis: golden g1-g8 with the version reverted gives violations=0 (out/golden_compare_version_reverted.txt); the other lines as listed above.
+  Scope and limits: pass/fail is limited to an environment with CEA; not physical validity, G4a, G4b, G5, real-propellant acceptance, other environments.
+
+release:
+  release branch: release/v0.8.0-alpha (pushed; CI ok)
+  annotated tag: v0.8.0-alpha -> 5a61b16 (pushed to origin)
+  GitHub Release: v0.8.0-alpha, pre-release
