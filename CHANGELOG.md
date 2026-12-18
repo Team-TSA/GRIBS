@@ -5,6 +5,7 @@ All notable changes to GRIBS are documented in this file.
 ## [Unreleased]
 
 ### Documentation
+- `MODEL_LIMITATIONS.md` item 3 (H-03): adds the report 656 Q1 fact (AUTO-20261219-12) that in the bundled thermo.lib the last interval of AL2O3(a) ends at 2327.0 K and the interval of AL2O3(L) starts at 2327.0 K, the same value as the declared T_m, so the switch temperature of report 781 is not separated from either; whether the CEA switch moves with the declared T_m is not measured; document only.
 - `MODEL_LIMITATIONS.md` item 16 (d)(iv) (H-20): adds the facts of report 809 (AUTO-20261219-04): the reused-`EqSolution` solution with γ_s 0.99760 and T 2327.0 K holds AL2O3(a) only, its γ_s agrees with the plateau γ_{s,T} to a relative 2.2e-9, the provider path shows no reuse difference at the 92 points measured, and the CEA-internal mechanism is not identified; document only.
 - `docs/G0/G0_APPROVAL_5a61b16_2026-12-19.txt`: records the G0 approval of the v0.8.0-alpha release commit `5a61b16` from report 805 (AUTO-20261219-01); the file is written from the report and is not a copy of the original G0 output; document only.
 
