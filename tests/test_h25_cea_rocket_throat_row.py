@@ -70,6 +70,54 @@ def test_h25_cea_rocket_throat_row_equals_the_report_667_recorded_values(cea_mod
     assert mach == pytest.approx(m_rec, rel=1.0e-5)
 
 
+# Report 867 Q2 (r995 tools q2_row.py / lib995.py CeaChamber): w_Al: (T of SP(s0) at p_row [K], row h - SP h [J/kg] or None)
+# s0 = entropy attribute of the HP chamber solution (EqSolver, ions=False, trace=1e-10) x 1000; SP argument s0 / R.
+RECORDED_SP = {
+    0.072: (2328.77990, 33010.30),
+    0.076: (2331.46883, None),
+}
+F_UNIT = 1000.0
+
+
+def _row_and_sp(cea, w_al):
+    import numpy as np
+    names, wt = _composition(w_al)
+    w = np.array(wt, dtype=float)
+    reactants = cea.Mixture(names)
+    products = cea.Mixture(names, products_from_reactants=True)
+    h0 = float(reactants.calc_property(cea.ENTHALPY, w, np.array([298.15] * len(names))))
+    eq = cea.EqSolver(products, reactants=reactants, transport=False, ions=False, trace=1.0e-10, insert=[])
+    sol = cea.EqSolution(eq)
+    eq.solve(sol, cea.HP, h0 / float(cea.R), P_C / 1.0e5, w)
+    assert bool(sol.converged)
+    s_attr = float(sol.entropy)
+    s0 = s_attr * F_UNIT
+    rs = cea.RocketSolver(products, reactants=reactants, transport=False, trace=1.0e-10)
+    rsol = cea.RocketSolution(rs)
+    rs.solve(rsol, w, P_C / 1.0e5, supar=[4.0], hc=h0 / float(cea.R), iac=True)
+    assert bool(rsol.converged)
+    ae_at = np.asarray(rsol.ae_at, dtype=float).ravel()
+    rows = [k for k in range(len(ae_at)) if abs(ae_at[k] - 1.0) <= 1e-9]
+    assert len(rows) == 1
+    k = rows[0]
+    p_row = float(np.asarray(rsol.P, dtype=float).ravel()[k]) * 1.0e5
+    s_row = float(np.asarray(rsol.entropy, dtype=float).ravel()[k]) * F_UNIT
+    h_row = float(np.asarray(rsol.enthalpy, dtype=float).ravel()[k]) * F_UNIT
+    eq.solve(sol, cea.SP, s0 / float(cea.R), p_row / 1.0e5, w)
+    assert bool(sol.converged)
+    return s0, s_row, p_row, h_row, float(sol.T), float(sol.enthalpy) * F_UNIT
+
+
+@pytest.mark.parametrize("w_al", sorted(RECORDED_SP))
+def test_h25_cea_rocket_throat_row_s_equals_s0_and_sp_temperature_equals_the_report_867_values(cea_module, w_al):
+    s0, s_row, _p_row, h_row, t_sp, h_sp = _row_and_sp(cea_module, w_al)
+    assert abs(s_row - s0) <= 1.0e-8 * abs(s0)
+    t_rec, dh_rec = RECORDED_SP[w_al]
+    assert t_sp == pytest.approx(t_rec, rel=1.0e-5)
+    if dh_rec is not None:
+        assert (h_row - h_sp) == pytest.approx(dh_rec, rel=1.0e-3)
+
+
 @pytest.mark.parametrize("w_al", MACH_NEAR_ONE)
 def test_h25_cea_rocket_throat_row_mach_is_within_1e_4_of_one_at_the_other_states(cea_module, w_al):
     _, _, mach = _rocket_throat_row(cea_module, w_al)
