@@ -122,3 +122,56 @@ def test_h25_cea_rocket_throat_row_s_equals_s0_and_sp_temperature_equals_the_rep
 def test_h25_cea_rocket_throat_row_mach_is_within_1e_4_of_one_at_the_other_states(cea_module, w_al):
     _, _, mach = _rocket_throat_row(cea_module, w_al)
     assert abs(mach - 1.0) <= 1.0e-4
+
+
+# Report 872 (r999 tools lib999.py): s0 isentrope at w_Al 0.072, p_coex = where the condensed set changes from AL2O3(L) to AL2O3(L)+AL2O3(a)
+# (gamma_s > 1 above, <= 1 below); a_gs = sqrt(gamma_s n R_u T), R_u = 8314.51; dA/a = a_plat / a_single - 1.
+P_COEX_REC = 594615.051
+DA_OVER_A_REC = -0.0970029
+A_SINGLE_REC = 1050.176
+A_PLAT_REC = 948.306
+R_U = 8314.51
+
+
+def _sp_point(cea, eq, sol, w, s_arg, p):
+    eq.solve(sol, cea.SP, s_arg, p / 1.0e5, w)
+    assert bool(sol.converged)
+    gs, n, t = float(sol.gamma_s), float(sol.n), float(sol.T)
+    mf = dict(sol.mass_fractions)
+    cond = sorted(k for k, v in mf.items() if k.startswith("AL2O3(") and float(v) > 0.0)
+    return {"gs": gs, "cond": cond, "a": (gs * n * R_U * t) ** 0.5}
+
+
+def test_h25_cea_s0_isentrope_p_coex_and_sound_speed_jump_equal_the_report_872_values(cea_module):
+    import math
+    import numpy as np
+    cea = cea_module
+    names, wt = _composition(0.072)
+    w = np.array(wt, dtype=float)
+    reactants = cea.Mixture(names)
+    products = cea.Mixture(names, products_from_reactants=True)
+    h0 = float(reactants.calc_property(cea.ENTHALPY, w, np.array([298.15] * len(names))))
+    eq = cea.EqSolver(products, reactants=reactants, transport=False, ions=False, trace=1.0e-10, insert=[])
+    sol = cea.EqSolution(eq)
+    eq.solve(sol, cea.HP, h0 / float(cea.R), P_C / 1.0e5, w)
+    assert bool(sol.converged)
+    s_arg = float(sol.entropy) * F_UNIT / float(cea.R)
+    ln_hi = math.log(594629.009)
+    ln_lo = ln_hi - 1.0e-4
+    hi = _sp_point(cea, eq, sol, w, s_arg, math.exp(ln_hi))
+    lo = _sp_point(cea, eq, sol, w, s_arg, math.exp(ln_lo))
+    assert hi["cond"] == ["AL2O3(L)"] and hi["gs"] > 1.0
+    assert lo["cond"] == ["AL2O3(L)", "AL2O3(a)"] and lo["gs"] <= 1.0
+    while ln_hi - ln_lo > 1.0e-8:
+        mid = 0.5 * (ln_hi + ln_lo)
+        pt = _sp_point(cea, eq, sol, w, s_arg, math.exp(mid))
+        if pt["gs"] <= 1.0:
+            ln_lo, lo = mid, pt
+        else:
+            ln_hi, hi = mid, pt
+    assert hi["cond"] == ["AL2O3(L)"] and lo["cond"] == ["AL2O3(L)", "AL2O3(a)"]
+    p_coex = math.exp(0.5 * (ln_hi + ln_lo))
+    assert p_coex == pytest.approx(P_COEX_REC, rel=1.0e-6)
+    assert hi["a"] == pytest.approx(A_SINGLE_REC, rel=1.0e-5)
+    assert lo["a"] == pytest.approx(A_PLAT_REC, rel=1.0e-5)
+    assert (lo["a"] / hi["a"] - 1.0) == pytest.approx(DA_OVER_A_REC, abs=1.0e-6)
