@@ -63,7 +63,7 @@ def cea_module():
     return cea
 
 
-def _through_product_path(cea, w_str, k_str):
+def _through_product_path(cea, w_str, k_str, p_c=P_C, eps=EPS):
     import numpy as np
     from gribs.constants import TWO_PHASE_HOMOGENEOUS
     from gribs.energy.cea_tp import CEATPProvider
@@ -93,16 +93,16 @@ def _through_product_path(cea, w_str, k_str):
     sol = cea.EqSolution(solver)
     w = np.array(wt, dtype=float)
     h_c = float(reactants.calc_property(cea.ENTHALPY, w, np.array([298.15] * len(NAMES))))
-    solver.solve(sol, cea.HP, h_c / float(cea.R), P_C / 1.0e5, w)
+    solver.solve(sol, cea.HP, h_c / float(cea.R), p_c / 1.0e5, w)
     assert bool(sol.converged)
     mf = {str(k): float(v) for k, v in dict(sol.mass_fractions).items()}
     s, liq = mf.get("AL2O3(a)", 0.0), mf.get("AL2O3(L)", 0.0)
     phi_hp = liq / (liq + s)
     assert abs(float(sol.T) - T_M) < 1.0e-2
-    V = float(sol.n) * RU * float(sol.T) / P_C
+    V = float(sol.n) * RU * float(sol.T) / p_c
     rec = recover_state(float(sol.energy) * 1000.0, V, fr, prov, cond, recovery, T_search_K=(500.0, 5000.0), starts_K=(3000.0,))
     path = NumericalPath(cfg, SimpleNamespace(provider=prov), DEFAULT_SETTINGS)
-    r = path._numerical(rec, rec.p_Pa, rec.T_K, rec.Yg, AT0, EPS * AT0, cfg, fr, "h25_plateau_start", None, "test")
+    r = path._numerical(rec, rec.p_Pa, rec.T_K, rec.Yg, AT0, eps * AT0, cfg, fr, "h25_plateau_start", None, "test")
     exp = path._exp
     return phi_hp, rec, r, exp
 
@@ -163,3 +163,54 @@ def test_h25_cea_plateau_start_product_throat_vs_cea_rocket_equals_the_report_87
     assert r.p_t / p_arr[i] - 1.0 == pytest.approx(-1.293e-5, abs=1.0e-7)
     assert exp.state_at(r.p_t).T_K / t_arr[i] - 1.0 == pytest.approx(-1.4e-6, abs=3.0e-7)
     assert p_arr[i] < exp.p_low  # the rocket throat row is also below p_low
+
+
+# Rows of report 877 section 5 (Q2) not pinned above: id: (w_Al, k, p_c [Pa], eps, p_low, p_t, T_t, p_e)
+EXTRA = {
+    "p1_w0.200_phi0.95_eps10": ("0.200", "1.7228249892", 1.0e6, 10.0, 844076.9974, 574879.6414, 2214.292786, 16405.73101),
+    "p3_w0.080_phi0.95_eps4": ("0.080", "1.79411531862", 3.0e6, 4.0, 2580471.865, 1665199.717, 2144.875348, 114073.5369),
+    "p7_w0.200_phi0.95_eps4": ("0.200", "7.57777348571", 7.0e6, 4.0, 6124691.709, 4086031.773, 2256.507906, 371637.1591),
+}
+
+
+@pytest.mark.parametrize("row_id", sorted(EXTRA))
+def test_h25_cea_plateau_start_remaining_report_877_rows_equal_the_recorded_values(cea_module, row_id):
+    w_str, k_str, p_c, eps, p_low, p_t, t_t, p_e = EXTRA[row_id]
+    phi_hp, rec, r, exp = _through_product_path(cea_module, w_str, k_str, p_c=p_c, eps=eps)
+    assert 0.9 < phi_hp < 1.0
+    assert rec.on_plateau is True
+    assert exp.plateau == "present"
+    assert exp.p_low == pytest.approx(p_low, rel=1.0e-6)
+    assert math.isinf(exp.p_high)
+    assert r.throat_class == "single_phase_low"
+    assert r.exit_class == "choked_supersonic"
+    assert r.p_t < exp.p_low  # throat_position outside_plateau
+    assert r.p_t / p_c == pytest.approx(p_t / p_c, rel=1.0e-6)
+    assert r.p_e == pytest.approx(p_e, rel=1.0e-5)
+    st_t = exp.state_at(r.p_t)
+    assert st_t.region == "single_phase"
+    assert st_t.T_K - T_M == pytest.approx(t_t - T_M, abs=2.0e-3)
+    assert math.log(rec.p_Pa / exp.p_low) < 0.5
+
+
+def test_h25_cea_plateau_start_eps10_product_throat_vs_cea_rocket_within_1_463e_5(cea_module):
+    import numpy as np
+    cea = cea_module
+    w_str, k_str, p_c, eps = EXTRA["p1_w0.200_phi0.95_eps10"][:4]
+    wt = _composition(w_str, k_str)
+    w = np.array(wt, dtype=float)
+    reactants = cea.Mixture(NAMES)
+    products = cea.Mixture(NAMES, products_from_reactants=True)
+    h_c = float(reactants.calc_property(cea.ENTHALPY, w, np.array([298.15] * len(NAMES))))
+    rs = cea.RocketSolver(products, reactants=reactants, transport=False, trace=1.0e-10)
+    rsol = cea.RocketSolution(rs)
+    rs.solve(rsol, w, p_c / 1.0e5, supar=[eps], hc=h_c / float(cea.R), iac=True)
+    assert bool(rsol.converged)
+    mach = np.asarray(rsol.Mach, dtype=float).ravel()
+    ae = np.asarray(rsol.ae_at, dtype=float).ravel()
+    p_arr = np.asarray(rsol.P, dtype=float).ravel() * 1.0e5
+    ith = [i for i in range(len(mach)) if abs(mach[i] - 1.0) < 1.0e-4 and abs(ae[i] - 1.0) < 1.0e-6]
+    assert len(ith) == 1
+    _phi_hp, _rec, r, exp = _through_product_path(cea, w_str, k_str, p_c=p_c, eps=eps)
+    assert abs(r.p_t / p_arr[ith[0]] - 1.0) <= 1.463e-5
+    assert p_arr[ith[0]] < exp.p_low
