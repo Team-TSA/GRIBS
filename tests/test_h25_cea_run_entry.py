@@ -6,6 +6,8 @@ reactants NH4CLO4(I) / AL(cr) / C4H6,butadiene (w_Al given, binder : oxidizer = 
 (recorded), R_t0 from the report (mass balance with c* of report 882), burning_time_limit 2e-4 s, blowdown off, flow separation off.
 The t = 0 row is rebuilt from the run history with the product parts (recover_state, NumericalPath.nozzle), as in lib1013.read_rows.
 Skipped when the cea package or its bundled database cannot be opened.  The GRIBS module variables are not modified.
+Not included now: the report 900 w_Al 0.072 rows 16 and 17 pin (past 2e-4 s). 6f1b997 was reverted by 570f2ae, and its re-add 0cc0f82
+was reverted by 94ce14e after CI run 50634836488 failed; the cause of that failure has not been confirmed (log body not read; reports 907, 908).
 """
 import copy
 import json
