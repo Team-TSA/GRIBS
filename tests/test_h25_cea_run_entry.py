@@ -139,7 +139,8 @@ def _t0_row(cfg, history):
     else:
         position = "outside_plateau"
     return {"numeric": path.n_numeric == 1, "throat_class": last.throat_class, "throat_position": position,
-            "exit_class": last.exit_class, "p_t": last.p_t, "plateau_present": exp.plateau == "present"}
+            "exit_class": last.exit_class, "p_t": last.p_t, "plateau_present": exp.plateau == "present",
+            "gate_reason": last.gate_reason, "gate_x": last.gate_x, "p_c": rec.p_Pa, "T_c": rec.T_K}
 
 
 @pytest.mark.parametrize("w_str", ["0.068", "0.072", "0.076"])
@@ -169,3 +170,66 @@ def test_run_entry_throat_row(cea_available, tmp_path, w_str):
     assert abs(math.log(row["p_t"] / p_t_rec)) < 1.0e-6
     assert row["throat_position"] == pos_rec
     assert row["plateau_present"] is True
+
+
+# energy_g5 input (golden g5 + the energy_model of tests/test_energy_cea_tp.py: 3000 K / 2.0e6 Pa initial fill, R_t0 3 mm, p_a 101325 Pa,
+# flow separation on with pressure_ratio 0.4, blowdown on but not reached) with only the expansion ratio and the end time changed.
+# Report 919 (AUTO-20261221-13, run r1037) section 5 Q2, out/q2_eps10/rows.json row index 0 and out/q2_eps100/run.json.
+G5_GATE_X_EPS10_T0 = -2.17721309605   # report 919 section 5 Q2, index 0 gate_x of eps 10 (recorded; absolute difference bound below)
+G5_GATE_X_ABS_TOL = 1.0e-6
+
+
+def _doc_g5(eps, t_end, out_dir):
+    doc = _doc("0.068", 3000.0, 0.003, out_dir)      # reuses the energy_model block; everything else is reset below from the golden
+    gold = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    for key in ("propellant", "nozzle", "environment", "solver", "two_phase_model"):
+        doc[key] = copy.deepcopy(gold[key])
+    doc["output"]["directory"] = out_dir
+    doc["nozzle"]["expansion_ratio"] = eps
+    doc["solver"]["burning_time_limit_s"] = t_end
+    doc["energy_model"]["initial_fill"]["temperature_K"] = 3000.0
+    return doc
+
+
+def test_energy_g5_eps10_numerical_path_at_t0(cea_available, tmp_path):
+    """Report 919 section 5 Q2 (run r1037, out/q2_eps10): energy_g5 with eps 10 chooses the numerical path from the first row
+    (gate_reason "the closed-form exit is below the band", throat_class single_phase_high, exit_class choked_supersonic, not on the plateau);
+    the eps 1.0 run of report 909 Q2 / report 919 control 1 chose the closed form in every row (gate_x 1.49042743531 at index 0).
+    Here the run is shortened to 2e-5 s (report: 2e-3 s); only the t = 0 row and the provenance counters are recorded."""
+    import gribs.config
+    import gribs.config.loader as loader
+    from gribs.api import run_simulation
+
+    cfg_path = tmp_path / "cfg_g5_eps10.json"
+    cfg_path.write_text(json.dumps(_doc_g5(10.0, 2.0e-5, str(tmp_path / "run"))), encoding="utf-8")
+    cfg = loader.load_json_configuration(cfg_path).config
+    gribs.config.validate(cfg)
+    result = run_simulation(str(cfg_path))
+    assert (_find(result.summary, "numerical_path_evaluations") or 0) > 0
+    assert _find(result.summary, "closed_form_evaluations") == 0
+    row = _t0_row(cfg, result.history)
+    assert row["numeric"] is True
+    assert row["gate_reason"] == "the closed-form exit is below the band"
+    assert row["throat_class"] == "single_phase_high"
+    assert row["exit_class"] == "choked_supersonic"
+    assert row["throat_position"] == "outside_plateau"
+    assert abs(row["gate_x"] - G5_GATE_X_EPS10_T0) < G5_GATE_X_ABS_TOL
+
+
+def test_energy_g5_eps100_not_found_exception(cea_available, tmp_path):
+    """Report 919 section 5 Q2 (run r1037, out/q2_eps100/run.json, run_elapsed_s 7.69 s): energy_g5 with eps 100 stops run_simulation at the
+    initial state with StateRecoveryError (stage run); the message names throat single_phase_high, exit not_found, requested area ratio 100.0
+    and the last grid point area ratio 77.27583169177406 at p_floor 2000 Pa (the supersonic branch does not reach the area ratio on the grid)."""
+    from gribs.api import run_simulation
+    from gribs.energy.exceptions import StateRecoveryError
+
+    cfg_path = tmp_path / "cfg_g5_eps100.json"
+    cfg_path.write_text(json.dumps(_doc_g5(100.0, 2.0e-3, str(tmp_path / "run"))), encoding="utf-8")
+    with pytest.raises(StateRecoveryError) as info:
+        run_simulation(str(cfg_path))
+    msg = str(info.value)
+    assert "throat: single_phase_high" in msg
+    assert "exit: not_found" in msg
+    assert "the requested area ratio is 100.0" in msg
+    last_ar = float(msg.rsplit("area ratio = ", 1)[1].rstrip(")"))
+    assert abs(last_ar / 77.27583169177406 - 1.0) < 1.0e-6
