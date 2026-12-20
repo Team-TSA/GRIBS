@@ -240,3 +240,20 @@ def test_h25_cea_plateau_entered_during_expansion_equals_the_report_882_values(c
         assert exp.p_low < r.p_t < exp.p_high
     else:  # throat_position edge_kink: the throat sits at the plateau entry
         assert r.p_t == pytest.approx(exp.p_high, rel=1.0e-6)
+
+
+# Report 882 (run r1007) single-phase throat rows: same setup (k = 1.5, p_c = 1 MPa, eps = 4, hp_on_plateau=False).
+# id: (w_Al, throat_class, p_t [Pa])
+SINGLE_PHASE = {
+    "w0.060_single_phase_low": ("0.060", "single_phase_low", 552121.631853),
+    "w0.080_single_phase_high": ("0.080", "single_phase_high", 560095.604531),
+}
+
+
+@pytest.mark.parametrize("row_id", sorted(SINGLE_PHASE))
+def test_h25_cea_single_phase_throat_rows_equal_the_report_882_values(cea_module, row_id):
+    w_str, throat_class, p_t = SINGLE_PHASE[row_id]
+    _phi_hp, _rec, r, _exp = _through_product_path(cea_module, w_str, "1.5", hp_on_plateau=False)
+    assert r.throat_class == throat_class
+    assert r.exit_class == "choked_supersonic"
+    assert r.p_t == pytest.approx(p_t, rel=1.0e-6)
