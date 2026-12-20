@@ -63,7 +63,7 @@ def cea_module():
     return cea
 
 
-def _through_product_path(cea, w_str, k_str, p_c=P_C, eps=EPS):
+def _through_product_path(cea, w_str, k_str, p_c=P_C, eps=EPS, hp_on_plateau=True):
     import numpy as np
     from gribs.constants import TWO_PHASE_HOMOGENEOUS
     from gribs.energy.cea_tp import CEATPProvider
@@ -98,7 +98,10 @@ def _through_product_path(cea, w_str, k_str, p_c=P_C, eps=EPS):
     mf = {str(k): float(v) for k, v in dict(sol.mass_fractions).items()}
     s, liq = mf.get("AL2O3(a)", 0.0), mf.get("AL2O3(L)", 0.0)
     phi_hp = liq / (liq + s)
-    assert abs(float(sol.T) - T_M) < 1.0e-2
+    if hp_on_plateau:
+        assert abs(float(sol.T) - T_M) < 1.0e-2
+    else:  # chamber above the plateau (report 882): the plateau is entered during the expansion
+        assert float(sol.T) > T_M
     V = float(sol.n) * RU * float(sol.T) / p_c
     rec = recover_state(float(sol.energy) * 1000.0, V, fr, prov, cond, recovery, T_search_K=(500.0, 5000.0), starts_K=(3000.0,))
     path = NumericalPath(cfg, SimpleNamespace(provider=prov), DEFAULT_SETTINGS)
@@ -214,3 +217,26 @@ def test_h25_cea_plateau_start_eps10_product_throat_vs_cea_rocket_within_1_463e_
     _phi_hp, _rec, r, exp = _through_product_path(cea, w_str, k_str, p_c=p_c, eps=eps)
     assert abs(r.p_t / p_arr[ith[0]] - 1.0) <= 1.463e-5
     assert p_arr[ith[0]] < exp.p_low
+
+
+# Report 882 (run r1007): chamber above the plateau (HP T > T_m), plateau entered during the expansion; k = 1.5, p_c = 1 MPa, eps = 4.
+# id: (w_Al, throat_class, p_t [Pa])
+ABOVE = {
+    "w0.068_on_plateau": ("0.068", "inside_plateau", 619407.491358),
+    "w0.072_edge_kink": ("0.072", "kink_at_plateau_entry", 594615.452603),
+}
+
+
+@pytest.mark.parametrize("row_id", sorted(ABOVE))
+def test_h25_cea_plateau_entered_during_expansion_equals_the_report_882_values(cea_module, row_id):
+    w_str, throat_class, p_t = ABOVE[row_id]
+    _phi_hp, rec, r, exp = _through_product_path(cea_module, w_str, "1.5", hp_on_plateau=False)
+    assert rec.on_plateau is False
+    assert exp.plateau == "present"
+    assert r.throat_class == throat_class
+    assert r.exit_class == "choked_supersonic"
+    assert r.p_t == pytest.approx(p_t, rel=1.0e-6)
+    if throat_class == "inside_plateau":  # throat_position on_plateau
+        assert exp.p_low < r.p_t < exp.p_high
+    else:  # throat_position edge_kink: the throat sits at the plateau entry
+        assert r.p_t == pytest.approx(exp.p_high, rel=1.0e-6)
