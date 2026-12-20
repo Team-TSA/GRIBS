@@ -1,5 +1,5 @@
 """H-25 remainder (1) (report 890, run r1013, section 5 Q1): run_simulation (the run entry) passed with the CEA provider for the
-report 882 states w_Al 0.068 (on_plateau) and 0.072 (edge_kink) at p_c = 1 MPa, eps = 4, p_a = 101325 Pa.
+report 882 states w_Al 0.068 (on_plateau), 0.072 (edge_kink) and 0.076 (edge_kink; report 890 section 5 Q3) at p_c = 1 MPa, eps = 4, p_a = 101325 Pa.
 
 Recorded values only; no judgement of the model is made here.  Inputs follow runs/r1013.../tools/lib1013.py (build_doc): golden g5 with the
 reactants NH4CLO4(I) / AL(cr) / C4H6,butadiene (w_Al given, binder : oxidizer = 1.5 * 14/68), the initial fill at the CEA HP temperature
