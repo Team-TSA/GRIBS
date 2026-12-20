@@ -224,6 +224,7 @@ def test_h25_cea_plateau_start_eps10_product_throat_vs_cea_rocket_within_1_463e_
 ABOVE = {
     "w0.068_on_plateau": ("0.068", "inside_plateau", 619407.491358),
     "w0.072_edge_kink": ("0.072", "kink_at_plateau_entry", 594615.452603),
+    "w0.076_edge_kink": ("0.076", "kink_at_plateau_entry", 564894.975061),
 }
 
 
