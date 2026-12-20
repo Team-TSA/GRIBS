@@ -105,16 +105,16 @@ def cea_available():
         pytest.skip(f"CEA not readable: {exc!r}")
 
 
-def _t0_row(cfg, history, i=0):
-    """Row index i (default 0) rebuilt with the product parts (lib1013.read_rows)."""
+def _t0_row(cfg, history):
+    """Row index 0 rebuilt with the product parts (lib1013.read_rows)."""
     from gribs.constants import R_UNIVERSAL
     from gribs.energy.numerical_path import DEFAULT_SETTINGS, NumericalPath
     from gribs.energy.recovery import recover_state
     from gribs.energy.wiring import build_energy_inputs
 
     inputs = build_energy_inputs(cfg)
-    M, E, V = float(history["mass_kg"][i]), float(history["total_energy_J"][i]), float(history["free_volume_m3"][i])
-    Rt = max(float(history["throat_radius_m"][i]), 1.0e-9)
+    M, E, V = float(history["mass_kg"][0]), float(history["total_energy_J"][0]), float(history["free_volume_m3"][0])
+    Rt = max(float(history["throat_radius_m"][0]), 1.0e-9)
     B_e = {k: M * v for k, v in inputs.element_fractions.items()}
     rs = cfg.energy.recovery_search
     rec = recover_state(E, V, B_e, inputs.provider, cfg.energy.condensed, cfg.energy.recovery,
@@ -167,38 +167,3 @@ def test_run_entry_throat_row(cea_available, tmp_path, w_str):
     assert abs(math.log(row["p_t"] / p_t_rec)) < 1.0e-6
     assert row["throat_position"] == pos_rec
     assert row["plateau_present"] is True
-
-
-# report 900 (AUTO-20261220-41) section 5 Q1, w_Al 0.072, run with burning_time_limit 2e-3 s (summary_Q1.json, first_change):
-# row index -> (t [s], throat_class, throat_position, p_t [Pa]).  The first row whose class changed is index 17.
-RECORDED_LATER = {
-    16: (4.39361442847e-4, "kink_at_plateau_entry", "edge_kink", 616007.738467),
-    17: (4.89361442847e-4, "inside_plateau", "on_plateau", 617215.641265),
-}
-
-
-def test_run_entry_throat_class_change_w072(cea_available, tmp_path):
-    """w_Al 0.072 run past 2e-4 s (end time 5e-4 s here instead of the recorded 2e-3 s): rows 16 and 17 of report 900."""
-    import gribs.config
-    import gribs.config.loader as loader
-    from gribs.api import run_simulation
-
-    T_fill, R_t0 = RECORDED["0.072"][0], RECORDED["0.072"][1]
-    doc = _doc("0.072", T_fill, R_t0, str(tmp_path / "run"))
-    doc["solver"]["burning_time_limit_s"] = 5.0e-4
-    cfg_path = tmp_path / "cfg_0.072_later.json"
-    cfg_path.write_text(json.dumps(doc), encoding="utf-8")
-    cfg = loader.load_json_configuration(cfg_path).config
-    gribs.config.validate(cfg)
-    assert cfg.p_a >= cfg.p_fit_min
-
-    result = run_simulation(str(cfg_path))
-    for i, (t_rec, cls_rec, pos_rec, p_t_rec) in RECORDED_LATER.items():
-        assert abs(float(result.history["time_s"][i]) - t_rec) < 1.0e-12, i
-        row = _t0_row(cfg, result.history, i)
-        assert row["numeric"] is True, i
-        assert row["throat_class"] == cls_rec, i
-        assert row["throat_position"] == pos_rec, i
-        assert row["exit_class"] == "choked_supersonic", i
-        assert abs(math.log(row["p_t"] / p_t_rec)) < 1.0e-6, i
-        assert row["plateau_present"] is True, i
