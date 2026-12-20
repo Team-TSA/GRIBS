@@ -34,6 +34,10 @@ RECORDED = {
     "0.072": (2547.922796853901, 0.0027349514575411237, 594615.452583, "kink_at_plateau_entry", "edge_kink", True,
               {"numerical_path_evaluations": 62, "closed_form_evaluations": 0, "numerical_path_switches": 0,
                "throat_kink_evaluations": 62}),
+    # report 890 section 5 Q3; runs/r1013_auto_auto-20261220-28/out/q3/run_0.076.json, summary_Q3.json (row_t0, index 0)
+    "0.076": (2568.0613581892712, 0.002737329011078411, 564894.975062, "kink_at_plateau_entry", "edge_kink", True,
+              {"numerical_path_evaluations": 55, "closed_form_evaluations": 0, "numerical_path_switches": 0,
+               "throat_kink_evaluations": 55}),
 }
 
 
@@ -136,7 +140,7 @@ def _t0_row(cfg, history):
             "exit_class": last.exit_class, "p_t": last.p_t, "plateau_present": exp.plateau == "present"}
 
 
-@pytest.mark.parametrize("w_str", ["0.068", "0.072"])
+@pytest.mark.parametrize("w_str", ["0.068", "0.072", "0.076"])
 def test_run_entry_throat_row(cea_available, tmp_path, w_str):
     import gribs.config
     import gribs.config.loader as loader
