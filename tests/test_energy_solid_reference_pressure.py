@@ -116,6 +116,46 @@ def test_the_output_settings_carry_the_key_only_when_it_is_given(extra):
     assert solid == {**SOLID, **extra}
 
 
+def short_run(**solid_extra):
+    """A 2 ms run of run_model_energy from the loaded configuration; the inputs (ReferenceConstantProvider) are built by it."""
+    surface = {**ENERGY["burn_surface"], "solid_enthalpy": {**SOLID, **solid_extra}}
+    doc = {**G1, "two_phase_model": {**G1["two_phase_model"], "mode": "homogeneous_equilibrium"},
+           "solver": {**G1["solver"], "burning_time_limit_s": 0.002},
+           "energy_model": {**ENERGY, "burn_surface": surface}}
+    return ei.run_model_energy(gribs.config.loader.configuration_from_document(doc).config)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("p_ref,sign", ((1.0e4, 1.0), (5.0e7, -1.0)))
+def test_the_key_of_the_configuration_acts_over_the_whole_run(p_ref, sign):
+    """p_ref below (above) every chamber pressure of both runs: mdot*(p - p_ref)/rho_p is positive (negative), and at the same
+    times the run with the key has the larger (smaller) chamber energy and temperature.  The margin 1e-6 (relative) is above
+    the solver's rtol, so the sign is not that of the integration error.
+
+    Inflow: with the key, dW_burn/dt = c*mdot_burn with the constant c = h_s(p_ref) - p_ref/rho_p.  The solver's step is a
+    linear combination of the right-hand sides, so W_burn = c*m_gen at every node up to the rounding of the accumulated sums
+    (REL = 1e-12 allows some thousands of eps), whatever the pressure of the node."""
+    old, new = short_run(), short_run(reference_pressure_Pa=p_ref)
+    model = new["model"]
+    rho = model.c.rho_p
+    constant = H_REF - p_ref / rho
+    t_end = min(old["sol_burn"].t[-1], new["sol_burn"].t[-1])
+    for run in (old, new):
+        for y in run["sol_burn"].y.T:
+            assert sign * (run["model"].terms(y, True)["p"] - p_ref) > 0.0
+    for t in (0.25 * t_end, 0.5 * t_end, t_end):
+        y_old, y_new = old["sol_burn"].sol(t), new["sol_burn"].sol(t)
+        assert sign * (y_new[ei.IE] - y_old[ei.IE]) > 1.0e-6 * abs(y_old[ei.IE])
+        T_old, T_new = old["model"].terms(y_old, True)["T"], model.terms(y_new, True)["T"]
+        assert sign * (T_new - T_old) > 1.0e-6 * T_old
+    nodes = new["sol_burn"].y.T
+    assert len(nodes) > 1 and nodes[-1][ei.IMG] > 0.0
+    for y in nodes:
+        k = model.terms(y, True)
+        assert k["burn_net"] == pytest.approx(k["mdot_burn"] * constant, rel=REL, abs=0.0)
+        assert y[ei.IWB] == pytest.approx(constant * y[ei.IMG], rel=REL, abs=0.0)
+
+
 @pytest.mark.fast
 @pytest.mark.parametrize("bad", (0.0, -1.0e5, math.nan, math.inf, "4.0e6", True, None))
 def test_an_inadmissible_value_is_a_configuration_error(bad):
