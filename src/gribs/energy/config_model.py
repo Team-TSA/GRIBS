@@ -109,3 +109,7 @@ class EnergyModeSettings:
     #: Explicit formulas of the reactants, reactant name -> {element symbol: atoms} (C9; optional, None when not given).
     #: Never inferred from species names; energy mode will require it at run time (the wiring, C11).
     propellant_formulas: Optional[Mapping[str, Mapping[str, float]]] = None
+    #: True: an evaluation of the numerical nozzle flow that meets the separation condition takes the thrust and the exit values of
+    #: the separated flow (isentrope_flow.separated_exit; optional).  False or omitted (None): the numerical flow does not compute
+    #: separation (the thrust is the one at the exit area).
+    numerical_path_separation: Optional[bool] = None

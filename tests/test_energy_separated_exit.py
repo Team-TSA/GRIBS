@@ -1,6 +1,6 @@
 """gribs.energy.isentrope_flow.separated_exit (reports 932 section 5 and 936 section 5) with the SYNTHETIC providers of
-tests/test_energy_isentrope.py (every number is an ASSUMED INPUT, not data).  No CEA, no monkeypatch.  The energy run does not call
-the function; nothing here says that sep_ratio has any particular value.
+tests/test_energy_isentrope.py (every number is an ASSUMED INPUT, not data).  No CEA, no monkeypatch.  The energy run calls the
+function only on request (tests/test_energy_numerical_separation.py); nothing here says that sep_ratio has any particular value.
 
 The momentum balance checked: with F_att = eta Cd mdot_i v_e + (p_e - p_a) A_e and the wall pressure p_a downstream of separation,
     F_sep - F_att = int_{A_sep}^{A_e} (p_a - p) dA + (1 - eta Cd) mdot_i (v_e - v_sep).

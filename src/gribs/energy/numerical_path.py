@@ -27,8 +27,14 @@ root tolerance of the recovery only.  The provider must give the entropy (TPStat
 gate is evaluated without TP calls, except in the band.
 The mass flow is the ideal G* A_t (or G(p_a) A_e when not choked) times Cd; the thrust is eta_thrust mdot u_e + (p_e - p_a) A_e; the
 phase split is that of the chamber (nozzle_state_from_chamber).  The Mach number is not computed (None): the speed of sound on a plateau
-is not single-valued (D2a/D2b, report 271).  Flow separation is NOT computed: the thrust is the one at A_e, regime stays "choked", and
-W_ENERGY_SEPARATION_NOT_MODELLED is recorded when use_separation is true and the numerical exit pressure is below sep_ratio p_a.
+is not single-valued (D2a/D2b, report 271).  By default flow separation is NOT computed: the thrust is the one at A_e, regime stays
+"choked", and W_ENERGY_SEPARATION_NOT_MODELLED is recorded when use_separation is true and the numerical exit pressure is below
+sep_ratio p_a.  With energy_model.numerical_path_separation = true such an evaluation (choked, eps > 1) takes the separated flow of
+isentrope_flow.separated_exit: p_e = p_sep = sep_ratio p_a, u_e and A_eff = A_sep at p_sep,
+F = eta_thrust mdot u(p_sep) + (p_sep - p_a) A_sep, regime "separated" (quasi-one-dimensional, steady; wall pressure p_a downstream
+of the separation point; the mass flow is unchanged), and it is not counted in that warning.  Where separated_exit finds no
+separation point (p_sep >= p_t, for example) the attached values and the warning stay.  The gate, the continuation hint, the margin
+and the recorded exit pressure are those of the attached flow in both cases.
 """
 from __future__ import annotations
 
@@ -39,7 +45,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import gribs.nozzle
 from gribs.energy.exceptions import ExitOutOfRangeError, StateRecoveryError
 from gribs.energy.isentrope import default_d_relative
-from gribs.energy.isentrope_flow import Expansion, ExitState, Throat, exit_state, exit_state_near, find_throat, find_throat_near
+from gribs.energy.isentrope_flow import (Expansion, ExitState, Throat, exit_state, exit_state_near, find_throat, find_throat_near,
+                                        separated_exit)
 from gribs.energy.nozzle_from_state import nozzle_state_from_chamber
 
 #: Universal gas constant [J/(kmol K)] (the value of gribs.constants.R_UNIVERSAL; recovery.py and isentrope.py have the same constant).
@@ -136,6 +143,8 @@ class NumericalPath:
         self.T_m = trs[0].melting_temperature_K if trs else None
         self.d_relative = default_d_relative(c.energy.recovery.root_tolerance)
         self.s = settings
+        # getattr: c.energy of a caller that builds it by hand may not have the optional key
+        self.compute_separation = getattr(c.energy, "numerical_path_separation", None) is True
         self.n_numeric = self.n_closed = self.n_switches = self.n_kink = 0
         self._last_numeric: Optional[bool] = None
         self.separation: Dict[str, Any] = {"count": 0, "first_time_s": None, "min_pe_over_pa": None}
@@ -339,8 +348,19 @@ class NumericalPath:
         else:
             margin = eps - th.G_star / exp.state_at(c.p_a).G
         sep = pe / c.p_a if (ex.choked and c.use_separation and eps > 1.0 and pe < c.sep_ratio * c.p_a) else None
+        undeclared = self._undeclared_condensed(exp, th, pe)          # before the state at p_sep enters the cache of exp
+        if sep is not None and self.compute_separation:
+            sp = separated_exit(exp, th, ex, eps=eps, p_a=c.p_a, sep_ratio=c.sep_ratio, eta=c.eta_thrust, Cd=c.Cd, A_t=At)
+            if sp is not None:                                        # None: no separation point, the attached values stay
+                if sp.classification != "separated":
+                    raise StateRecoveryError(f"the numerical nozzle flow failed at the separation point p_sep = {sp.p_sep_Pa:.10g} Pa "
+                                             f"({sp.classification} {sp.message})")
+                # the momentum term has the mass flow of this function (Cd, then the split); the area has no Cd
+                F_sep = c.eta_thrust * mdot_total * sp.v_sep_m_per_s + (sp.p_sep_Pa - c.p_a) * sp.A_sep_m2
+                nz.update(F=F_sep, pe=sp.p_sep_Pa, ve=sp.v_sep_m_per_s, A_eff=sp.A_sep_m2, regime="separated")
+                sep = None
         return _Record(True, nz, margin, th.classification, ex.classification, th.p_t_Pa, pe, sep, x, reason,
-                       undeclared_condensed=self._undeclared_condensed(exp, th, pe))
+                       undeclared_condensed=undeclared)
 
     def _undeclared_condensed(self, exp: Expansion, th: Throat, p_e: float) -> Optional[Dict[str, Any]]:
         """Diagnostic of a condensed species that is not declared.

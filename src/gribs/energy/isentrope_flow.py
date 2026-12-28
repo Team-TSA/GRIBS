@@ -12,7 +12,8 @@ of a phase-transition plateau (an inequality a_{s,T} <= u <= a_I at p_high, deri
 No default is given to any numerical setting (grid points, search tolerances, the probe step of the kink test): every one is a
 required argument (decision 113, K-H25-52).  A state that cannot be recovered is returned as a classification, never filled in.
 The momentum equation F = eta mdot u_e + (p_e - p_a) A_e does not depend on gamma.  The discharge coefficient is not applied (mdot
-here is the ideal one); the separation of the flow is NOT computed (decision 113, K-H25-41 (c): the thrust is the one at A_e).
+here is the ideal one).  By default the separation of the flow is NOT computed (decision 113, K-H25-41 (c): the thrust is the one
+at A_e); the energy run uses separated_exit only when energy_model.numerical_path_separation is true.
 """
 from __future__ import annotations
 
@@ -362,7 +363,7 @@ def exit_state(exp: Expansion, throat: Throat, *, eps: float, p_a: float, eta: f
         return ExitState("not_found" if text.startswith("not_found") else "state_error", message=text)
 
 
-# --------------------------------------------------------------------------- the separated exit (not used by the energy run)
+# --------------------------------------------------------------------------- the separated exit (energy run: only on request)
 @dataclass(frozen=True)
 class SeparatedExit:
     """classification: "separated" (the fields are given; state is the state at the separation point p_sep) or "state_error"
@@ -394,7 +395,8 @@ def separated_exit(exp: Expansion, throat: Throat, ex: ExitState, *, eps: float,
     ex is the result of exit_state for the same exp, throat, eps, p_a and A_t (the caller's responsibility).  Returns None (no
     separation) unless all hold: ex is "choked_supersonic", eps > 1, p_e < p_sep < p_t and 1 < A_sep / A_t < eps.
 
-    The energy run does NOT call this function: its thrust is the one at A_e (decision 113, K-H25-41 (c))."""
+    By default the energy run does NOT call this function (its thrust is the one at A_e, decision 113, K-H25-41 (c)); it does when
+    energy_model.numerical_path_separation is true (gribs.energy.numerical_path)."""
     for name, value in (("eps", eps), ("p_a", p_a), ("sep_ratio", sep_ratio), ("eta", eta), ("Cd", Cd), ("A_t", A_t)):
         _check_positive(name, value)
     if ex.classification != "choked_supersonic" or not eps > 1.0:

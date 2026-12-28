@@ -302,6 +302,8 @@ def _run_energy_case(loaded) -> EnergyOutcome:
     settings = asdict(cfg.energy)
     if cfg.energy.burn_surface.solid_enthalpy.reference_pressure_Pa is None:   # an omitted optional key stays out of the output
         del settings["burn_surface"]["solid_enthalpy"]["reference_pressure_Pa"]
+    if cfg.energy.numerical_path_separation is None:
+        del settings["numerical_path_separation"]
     energy_model = {
         "scope": SCOPE, "contract": "reports/164_P8_A6_STAGE2_CONTRACT.md", "burn_surface_form": cfg.energy.burn_surface.form,
         "burn_surface_interpretation": BURN_SURFACE_INTERPRETATION, "H0_out_definition": H0_OUT_DEFINITION,

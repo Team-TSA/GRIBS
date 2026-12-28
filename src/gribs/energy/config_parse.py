@@ -1,5 +1,6 @@
 """Parser of the optional energy_model section (A-6 stage 2, C3). Reads a JSON object; every key is required (no
-defaults) except propellant_formulas (C9, optional), and unknown keys are rejected, with the messages of the other sections (ConfigurationError).
+defaults) except propellant_formulas (C9), burn_surface.solid_enthalpy.reference_pressure_Pa and numerical_path_separation
+(optional), and unknown keys are rejected, with the messages of the other sections (ConfigurationError).
 
 Imported lazily by gribs.config.loader.configuration_from_document, only when the section is present.
 """
@@ -19,7 +20,7 @@ from gribs.energy.config_model import (
 from gribs.energy.elements import check_formulas
 from gribs.errors import ConfigurationError
 
-_KEYS = ("initial_fill", "wall", "burn_surface", "condensed", "recovery", "propellant_formulas")
+_KEYS = ("initial_fill", "wall", "burn_surface", "condensed", "recovery", "propellant_formulas", "numerical_path_separation")
 _FILL_KEYS = ("temperature_K", "composition", "element_tolerance")
 _WALL_KEYS = ("adiabatic", "heat_rate_W")
 _SURFACE_KEYS = ("form", "grain_far_temperature_K", "solid_enthalpy")
@@ -157,4 +158,5 @@ def parse_energy_model(node: Any, path: str = "energy_model") -> EnergyModeSetti
         formulas = {str(name): {str(e): float(n) for e, n in formula.items()} for name, formula in table.items()}
 
     return EnergyModeSettings(initial_fill=initial_fill, wall=wall_heat, burn_surface=burn_surface,
-                              condensed=condensed, recovery=recovery, recovery_search=search, propellant_formulas=formulas)
+                              condensed=condensed, recovery=recovery, recovery_search=search, propellant_formulas=formulas,
+                              numerical_path_separation=_boolean(root, "numerical_path_separation", path, required=False))
