@@ -42,6 +42,10 @@ class SolidEnthalpy:
     reference_J_kg: float           # h_s at reference_temperature_K, on the absolute basis of the products (formation enthalpy included)
     reference_temperature_K: float
     cp_J_kgK: float                 # constant specific heat: h_s(T) = reference + cp (T - reference_temperature)
+    #: The pressure [Pa] at which reference_J_kg is the value (optional).  When given, the burn-surface inflow uses the
+    #: incompressible solid h_s(p) = h_s(reference pressure) + (p - reference pressure)/rho_s.
+    #: When omitted, h_s is treated as a constant that does not depend on pressure (the previous calculation).
+    reference_pressure_Pa: Optional[float] = None
 
 
 @dataclass(frozen=True)

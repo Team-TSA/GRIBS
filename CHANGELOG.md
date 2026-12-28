@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- Energy mode: optional `energy_model.burn_surface.solid_enthalpy.reference_pressure_Pa` (> 0). When given, the burn-surface inflow uses the incompressible solid `h_s(p) = h_s(p_ref) + (p − p_ref)/ρ_p` (report 928 section 5), so that `mdot h_s(p) − p A_b r = mdot u_s` does not depend on the chamber pressure; the inflow differs from the previous one by `mdot (p − p_ref)/ρ_p`. When omitted, the calculation and the outputs are unchanged (AUTO-20261228-16, ROADMAP 6).
 - `gribs.energy.isentrope_flow.separated_exit` (H-27): the report 932 section 5 / 936 section 5 separation expressions (`p_sep = sep_ratio × p_a`, an empirical closure; `A_sep = G* A_t / G(p_sep)`, `v_sep = u(p_sep)`, `F_sep = eta_F Cd mdot_i v_sep + (p_sep - p_a) A_sep`) on the numerical isentrope; the run does not call it (decision 113, K-H25-41 (c)) and run outputs are unchanged; `tests/test_energy_separated_exit.py` (new, synthetic providers, no CEA) compares it with the constant-gamma formulae and with the wall pressure integral (AUTO-20261228-13, ROADMAP 3, 9).
 
 ### Tests

@@ -125,3 +125,14 @@ def h0_out_from_chamber(h_static: float, v_inlet: float, *, slip: bool = False) 
         raise ValueError("H0_out from the chamber state needs no slip or hold-up of a phase (contract 2b-4.4 (iii)); "
                          "a flux rule for the inlet plane is outside this contract")
     return h_stag(h_static, v_inlet)
+
+
+def h_s_at_pressure(h_s_ref: float, p: float, p_ref: float, rho_s: float) -> float:
+    """h_s(p) = h_s(p_ref) + (p - p_ref)/rho_s [J/kg] at fixed temperature, for an incompressible solid (u_s does not
+    depend on the pressure).  rho_s must be the density that gives mdot = rho_s*A_b*r: then mdot*h_s(p) - p*A_b*r = mdot*u_s."""
+    for name, value in (("h_s_ref", h_s_ref), ("p", p)):
+        _finite(name, value)
+    for name, value in (("p_ref", p_ref), ("rho_s", rho_s)):
+        if not (math.isfinite(value) and value > 0.0):
+            raise ValueError(f"{name} must be positive and finite, got {value!r}")
+    return h_s_ref + (p - p_ref) / rho_s

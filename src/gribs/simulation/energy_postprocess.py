@@ -299,13 +299,16 @@ def _run_energy_case(loaded) -> EnergyOutcome:
                                              "context": {"max_normalised": maxima, "tolerance": CLOSURE_TOLERANCE}}])
                     + list(run.get("warnings", [])),
     }
+    settings = asdict(cfg.energy)
+    if cfg.energy.burn_surface.solid_enthalpy.reference_pressure_Pa is None:   # an omitted optional key stays out of the output
+        del settings["burn_surface"]["solid_enthalpy"]["reference_pressure_Pa"]
     energy_model = {
         "scope": SCOPE, "contract": "reports/164_P8_A6_STAGE2_CONTRACT.md", "burn_surface_form": cfg.energy.burn_surface.form,
         "burn_surface_interpretation": BURN_SURFACE_INTERPRETATION, "H0_out_definition": H0_OUT_DEFINITION,
         "held_items_adopted": list(HELD_ITEMS_ADOPTED),
         "gamma_s": {"definition": run["provenance"]["gamma_s_definition"], "min": gamma_min, "max": gamma_max},
         "provenance": json.loads(json.dumps(run["provenance"], default=str)),
-        "settings": json.loads(json.dumps(asdict(cfg.energy), default=str)),
+        "settings": json.loads(json.dumps(settings, default=str)),
         "latent_heat_check": run["latent_heat_check"],
         "closure_tolerance_normalised": CLOSURE_TOLERANCE,
         "closure_tolerance_status": CLOSURE_TOLERANCE_STATUS,

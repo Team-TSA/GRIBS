@@ -15,7 +15,7 @@ Each right-hand side recovers (p, T) from (E_cv, V_free, B_e) with energy/recove
                     contents at rest; H0_out = h_cv, the stagnation enthalpy of the contents at rest, H-05), or, for the evaluations
                     that cross or start on a phase-transition plateau of a declared transition, the numerical isentrope
                     (energy/numerical_path.py; group H-I of U-H25-5),
-  balance           first_law_rhs with the burn-surface net term of form (a) and h_s at T_grain_inf.
+  balance           first_law_rhs with the burn-surface net term of form (a), h_s at T_grain_inf (at p if p_ref is given).
 The solid density rho_p and the gas density M / V_free are two different quantities (contract 164 section 1c): they are not
 compared, and each has one role, in a function of its own below.
 
@@ -42,7 +42,7 @@ import gribs.simulation.integrator
 from gribs.config import Config, geometry, web_thickness
 from gribs.constants import R_UNIVERSAL
 from gribs.energy.balance import BalanceTerms, Flow, burn_surface_term, first_law_rhs, h0_out_from_chamber, \
-    h_s_for_burn_surface
+    h_s_at_pressure, h_s_for_burn_surface
 from gribs.energy.initial import initial_state_from_fill
 from gribs.energy.ledger import closure_residuals
 from gribs.energy.nozzle_from_state import _choke_threshold_pressure
@@ -56,7 +56,7 @@ IM, IE, IX, IRT, IMO, IIMP, IMG, IWB, IHO, IQ = range(10)
 
 
 def _burn_mass_flow(c: Config, A_b: float, r: float) -> float:
-    """mdot_burn = rho_p A_b r [kg/s]: the ONLY use of the density of the solid, Config.rho_p (contract 164 section 1c)."""
+    """mdot_burn = rho_p A_b r [kg/s]: the ONLY reading of Config.rho_p (contract 164 1c); (c, 1, 1) is the p_ref term's density."""
     return c.rho_p * A_b * r
 
 
@@ -124,7 +124,9 @@ class _EnergyModel:
                                          B_e=self.B_e(M), key=(M, E_cv, V_free), t=t)
         mdot_out = nz["mdot_total"]
         H0_out = h0_out_from_chamber(_outflow_enthalpy(E_cv, M, p, V_free), 0.0)
-        burn_net = burn_surface_term(mdot_burn, self.h_s, p, Ab, r, form=e.burn_surface.form)
+        p_ref = e.burn_surface.solid_enthalpy.reference_pressure_Pa
+        h_s = self.h_s if p_ref is None else h_s_at_pressure(self.h_s, p, p_ref, _burn_mass_flow(c, 1.0, 1.0))  # = rho_p
+        burn_net = burn_surface_term(mdot_burn, h_s, p, Ab, r, form=e.burn_surface.form)
         Q = 0.0 if e.wall.adiabatic else float(e.wall.heat_rate_W)
         dE = first_law_rhs(BalanceTerms(Qdot_in=Q, burn_surface_net=burn_net, outflows=(Flow(mdot_out, H0_out),)))
         return dict(rec=rec, gamma_s=gamma_s, p=p, T=T, x=x, At=At, Ab=Ab, r=r, V_free=V_free, mdot_burn=mdot_burn, nz=nz, mdot_out=mdot_out,

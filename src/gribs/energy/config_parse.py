@@ -23,7 +23,7 @@ _KEYS = ("initial_fill", "wall", "burn_surface", "condensed", "recovery", "prope
 _FILL_KEYS = ("temperature_K", "composition", "element_tolerance")
 _WALL_KEYS = ("adiabatic", "heat_rate_W")
 _SURFACE_KEYS = ("form", "grain_far_temperature_K", "solid_enthalpy")
-_SOLID_H_KEYS = ("reference_J_kg", "reference_temperature_K", "cp_J_kgK")
+_SOLID_H_KEYS = ("reference_J_kg", "reference_temperature_K", "cp_J_kgK", "reference_pressure_Pa")
 _CONDENSED_KEYS = ("volume", "phases", "transitions", "latent_heat_check_tolerance_rel")
 _PHASE_KEYS = ("species", "phase", "density_kg_m3", "cp_J_kgK", "enthalpy_reference_J_kg", "reference_temperature_K")
 _TRANSITION_KEYS = ("solid_species", "liquid_species", "melting_temperature_K")
@@ -98,7 +98,9 @@ def parse_energy_model(node: Any, path: str = "energy_model") -> EnergyModeSetti
             reference_temperature_K=float(_number(solid, "reference_temperature_K",
                                                   f"{path}.burn_surface.solid_enthalpy", exclusive_minimum=0.0)),
             cp_J_kgK=float(_number(solid, "cp_J_kgK", f"{path}.burn_surface.solid_enthalpy",
-                                   exclusive_minimum=0.0))))
+                                   exclusive_minimum=0.0)),
+            reference_pressure_Pa=_optional_number(solid, "reference_pressure_Pa",
+                                                   f"{path}.burn_surface.solid_enthalpy", exclusive_minimum=0.0)))
 
     cond = _section(root, "condensed", path)
     _reject_unknown(cond, _CONDENSED_KEYS, f"{path}.condensed")
