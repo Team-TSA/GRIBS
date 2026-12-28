@@ -74,3 +74,43 @@ def test_form_b_with_u_s_not_following_p_is_rejected():
     # the gap between the two forms for that u_s: mdot*(u_s_1e6) vs the form a value at 1e7 Pa
     gap = burn_surface_term(MDOT, H_S, 1.0e7, AB, R, form="a") - MDOT * u_s_1e6
     assert gap == pytest.approx(-(1.0e7 - 1.0e6) * AB * R, rel=1e-9)   # = -4500 W
+
+
+# T [K] -> mixture h [J/kg] of the energy_g5 reactants (68/18/14 wt%), report 924 section 5 Q1
+CEA_REACTANT_H = {293.0: -1432810.7210774254, 298.15: -1427123.8836568934}
+# pressure [Pa] -> mixture entropy minus its value at 1e5 Pa (unit not recorded in the report), same table
+CEA_REACTANT_DS = {1.0e6: -0.04955, 5.0e6: -0.08419, 1.0e7: -0.09910}
+
+
+@pytest.mark.parametrize("T", sorted(CEA_REACTANT_H))
+def test_cea_reactant_h_is_the_same_at_every_pressure_argument(T):
+    """Recorded values (report 924, run r1042, CEA 3.3.4); which pressure's value h_s should be is not decided here.
+
+    Mixture.calc_property takes its pressure argument in bar, as the product's EqSolver.solve call does (the method has no
+    docstring, so the unit is that assumption).  This records what the call returns, not the pressure dependence of a real solid.
+    Tolerances: report 924 gives h(p) - h(1e5 Pa) = 0, so equality is exact; h at 298.15 K reproduced an earlier run with
+    relative difference 0, so rel=1e-12 (also used for 293.0 K, measured once); the entropy differences are printed to five
+    decimals, so abs=5e-6.  The entropy differences show that the pressure argument is not ignored.
+    """
+    pytest.importorskip("cea")
+    import numpy as np
+
+    import gribs.thermo
+
+    cea = gribs.thermo.import_official_cea_module()
+    gribs.thermo.pin_bundled_cea_database(cea, False)
+    mix = cea.Mixture(["NH4CLO4(I)", "AL(cr)", "C4H6,butadiene"])
+    weights = np.array([68.0, 18.0, 14.0])
+    temps = np.array([T] * 3)
+
+    def prop(kind, p_Pa):
+        return float(mix.calc_property(kind, weights, temps, p_Pa / 1.0e5))
+
+    h_ref, s_ref = prop(cea.ENTHALPY, 1.0e5), prop(cea.ENTROPY, 1.0e5)
+    assert h_ref == pytest.approx(CEA_REACTANT_H[T], rel=1e-12)
+    for p, ds in CEA_REACTANT_DS.items():
+        assert prop(cea.ENTHALPY, p) == h_ref
+        if T == 298.15:                                    # report 924 does not state the temperature of the entropy row
+            assert prop(cea.ENTROPY, p) - s_ref == pytest.approx(ds, abs=5e-6)
+        else:
+            assert prop(cea.ENTROPY, p) != s_ref
