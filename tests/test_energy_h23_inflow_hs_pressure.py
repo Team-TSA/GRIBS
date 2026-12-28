@@ -5,7 +5,7 @@ Recorded values only; no cause or correctness is judged here.  Where the inflow 
 - src/gribs/energy/balance.py:73-77  h_s_at(T, solid) = reference_J_kg + cp_J_kgK*(T - reference_temperature_K); no pressure argument.
 - src/gribs/energy/balance.py:80-89  h_s_for_burn_surface(surface, *, products_enthalpy_basis) evaluates it at grain_far_temperature_K;
   no pressure argument.  So h_s does not depend on the chamber pressure p.
-- src/gribs/simulation/energy_integrator.py:125  burn_net = burn_surface_term(mdot_burn, self.h_s, p, Ab, r, form=...) with the
+- src/gribs/simulation/energy_integrator.py:127  burn_net = burn_surface_term(mdot_burn, self.h_s, p, Ab, r, form=...) with the
   chamber pressure p of the recovered state (p_s of the formula is the chamber pressure).
 - src/gribs/energy/balance.py:103-104  form "a": mdot*h_s - p_s*A_b*r (the p*A_b*r term is present).
 - src/gribs/energy/balance.py:105-116  form "b": mdot*u_s, only after checking mdot = rho_s*A_b*r and h_s = u_s + p_s/rho_s (1e-9 relative).
