@@ -4,6 +4,10 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `gribs.energy.isentrope_flow.separated_exit` (H-27): the report 932 section 5 / 936 section 5 separation expressions (`p_sep = sep_ratio × p_a`, an empirical closure; `A_sep = G* A_t / G(p_sep)`, `v_sep = u(p_sep)`, `F_sep = eta_F Cd mdot_i v_sep + (p_sep - p_a) A_sep`) on the numerical isentrope; the run does not call it (decision 113, K-H25-41 (c)) and run outputs are unchanged; `tests/test_energy_separated_exit.py` (new, synthetic providers, no CEA) compares it with the constant-gamma formulae and with the wall pressure integral (AUTO-20261228-13, ROADMAP 3, 9).
+
 ### Tests
 
 - `tests/test_separation_momentum_balance.py` (new, no CEA): the closed form's thrust with `use_separation` true minus false equals the integral of (p_a - p) dA from A_sep to A_e, computed in the test from the isentropic relations (p_0 = 5 MPa, p_a = 2 MPa, eps = 1.7, gamma 1.4, sep_ratio 0.4), at eta_F = Cd = 1, and with the additional term (1 - eta_F Cd) mdot_i (v_e - v_sep) at eta_F 0.95, Cd 0.98 (rel 1e-9); premises: quasi-one-dimensional flow, wall pressure p_a downstream of separation; the value of sep_ratio is not checked (reports 383 and 932); behaviour unchanged (AUTO-20261228-08, ROADMAP 9, 3).

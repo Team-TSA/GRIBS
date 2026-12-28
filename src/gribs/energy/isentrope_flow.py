@@ -362,6 +362,57 @@ def exit_state(exp: Expansion, throat: Throat, *, eps: float, p_a: float, eta: f
         return ExitState("not_found" if text.startswith("not_found") else "state_error", message=text)
 
 
+# --------------------------------------------------------------------------- the separated exit (not used by the energy run)
+@dataclass(frozen=True)
+class SeparatedExit:
+    """classification: "separated" (the fields are given; state is the state at the separation point p_sep) or "state_error"
+    (the state at p_sep could not be recovered; message says why, p_sep_Pa is given and the other fields are None)."""
+    classification: str
+    p_sep_Pa: float
+    A_sep_m2: Optional[float] = None
+    v_sep_m_per_s: Optional[float] = None
+    F_sep_N: Optional[float] = None
+    state: Optional[FlowState] = None
+    message: str = ""
+
+
+def separated_exit(exp: Expansion, throat: Throat, ex: ExitState, *, eps: float, p_a: float, sep_ratio: float, eta: float,
+                   Cd: float, A_t: float) -> Optional[SeparatedExit]:
+    """The separation point and the thrust of a separated nozzle on the isentrope of exp (quasi-one-dimensional, steady).
+
+        mdot_i = G* A_t                      (the ideal flow; Cd is not included)
+        p_sep  = sep_ratio p_a
+        A_sep  = mdot_i / G(p_sep),  v_sep = u(p_sep)
+        F_sep  = eta Cd mdot_i v_sep + (p_sep - p_a) A_sep
+
+    Premises: the wall pressure downstream of the separation point is p_a, so F_sep follows from the momentum balance with the
+    wall pressure between the separation point and the exit plane replaced by p_a.  Cd multiplies the momentum term and not the
+    area (as in the closed form of gribs.nozzle, where A_eff = eps_sep A_t).  The closure p_sep = sep_ratio p_a is an empirical
+    rule, not derived here.  Basis: reports 932 section 5 (derivation) and 936 section 5 (values on a numerical isentrope of the
+    product).
+
+    ex is the result of exit_state for the same exp, throat, eps, p_a and A_t (the caller's responsibility).  Returns None (no
+    separation) unless all hold: ex is "choked_supersonic", eps > 1, p_e < p_sep < p_t and 1 < A_sep / A_t < eps.
+
+    The energy run does NOT call this function: its thrust is the one at A_e (decision 113, K-H25-41 (c))."""
+    for name, value in (("eps", eps), ("p_a", p_a), ("sep_ratio", sep_ratio), ("eta", eta), ("Cd", Cd), ("A_t", A_t)):
+        _check_positive(name, value)
+    if ex.classification != "choked_supersonic" or not eps > 1.0:
+        return None
+    p_sep = sep_ratio * p_a
+    if not ex.p_e_Pa < p_sep < throat.p_t_Pa:
+        return None
+    st = exp.state_at(p_sep)
+    if st.status != "ok":
+        return SeparatedExit("state_error", p_sep, message=f"{st.status}: {st.message}")
+    mdot_i = throat.G_star * A_t
+    A_sep = mdot_i / st.G
+    if not 1.0 < A_sep / A_t < eps:
+        return None
+    F_sep = eta * Cd * mdot_i * st.u_m_per_s + (p_sep - p_a) * A_sep
+    return SeparatedExit("separated", p_sep, A_sep, st.u_m_per_s, F_sep, st)
+
+
 # ------------------------------------------------------------------------------ stage G: the limit of the supersonic branch
 @dataclass(frozen=True)
 class BranchLimit:
