@@ -46,8 +46,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import gribs.nozzle
 from gribs.energy.exceptions import ExitOutOfRangeError, StateRecoveryError
 from gribs.energy.isentrope import default_d_relative
-from gribs.energy.isentrope_flow import (Expansion, ExitState, Throat, exit_state, exit_state_near, find_throat, find_throat_near,
-                                        separated_exit)
+from gribs.energy.isentrope_flow import (Expansion, ExitState, Throat, exit_beyond_fold, exit_state, exit_state_near, find_throat,
+                                        find_throat_near, separated_exit)
 from gribs.energy.nozzle_from_state import nozzle_state_from_chamber
 
 #: Universal gas constant [J/(kmol K)] (the value of gribs.constants.R_UNIVERSAL; recovery.py and isentrope.py have the same constant).
@@ -66,6 +66,7 @@ def round_gas_mass_fraction(yg: float) -> float:
 
 SEPARATION_WARNING_CODE = "W_ENERGY_SEPARATION_NOT_MODELLED"
 KINK_WARNING_CODE = "W_ENERGY_THROAT_AT_PLATEAU_ENTRY"
+FOLD_WARNING_CODE = "W_ENERGY_EXIT_BEYOND_FOLD"
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,7 @@ class _Record:
     #: already computed states with p_e <= p <= p_t (not downstream of the exit); it is not the boundary where the species appears
     undeclared_condensed: Optional[Dict[str, Any]] = None
     separated: bool = False                        # nz holds the values of separated_exit
+    exit_fold: str = "none"                        # classification of exit_beyond_fold (diagnostic only)
 
 
 class _Watch:
@@ -151,6 +153,8 @@ class NumericalPath:
         # getattr: c.energy of a caller that builds it by hand may not have the optional key
         self.compute_separation = getattr(c.energy, "numerical_path_separation", None) is True
         self.n_numeric = self.n_closed = self.n_switches = self.n_kink = self.n_separated = 0
+        self.n_fold_undetermined = 0
+        self.fold: Dict[str, Any] = {"count": 0, "first_time_s": None}
         self._last_numeric: Optional[bool] = None
         self.separation: Dict[str, Any] = {"count": 0, "first_time_s": None, "min_pe_over_pa": None}
         self.kink: Dict[str, Any] = {"count": 0, "first_time_s": None}
@@ -187,6 +191,12 @@ class NumericalPath:
                     self.kink["first_time_s"] = t
                 self.kink["count"] += 1
                 self.n_kink += 1
+            if r.exit_fold == "beyond_fold":
+                if self.fold["count"] == 0:
+                    self.fold["first_time_s"] = t
+                self.fold["count"] += 1
+            elif r.exit_fold == "undetermined":
+                self.n_fold_undetermined += 1
             if r.separated:
                 self.n_separated += 1
             if r.separation_ratio is not None:
@@ -367,8 +377,12 @@ class NumericalPath:
                 F_sep = c.eta_thrust * mdot_total * sp.v_sep_m_per_s + (sp.p_sep_Pa - c.p_a) * sp.A_sep_m2
                 nz.update(F=F_sep, pe=sp.p_sep_Pa, ve=sp.v_sep_m_per_s, A_eff=sp.A_sep_m2, regime="separated")
                 sep, separated = None, True
+        # diagnostic only, on the exit root of the area ratio (not on p_sep): no value and no exception depends on it
+        exit_fold = "none"
+        if ex.classification == "choked_supersonic":
+            exit_fold = exit_beyond_fold(exp, p_t=th.p_t_Pa, p_e=ex.p_e_Pa, kink_dlnp=self.s.kink_dlnp).classification
         return _Record(True, nz, margin, th.classification, ex.classification, th.p_t_Pa, pe, sep, x, reason,
-                       undeclared_condensed=undeclared, separated=separated)
+                       undeclared_condensed=undeclared, separated=separated, exit_fold=exit_fold)
 
     def _undeclared_condensed(self, exp: Expansion, th: Throat, p_e: float) -> Optional[Dict[str, Any]]:
         """Diagnostic of a condensed species that is not declared.
@@ -405,6 +419,14 @@ class NumericalPath:
                             "the difference from the CEA rocket problem is recorded in report 282; the size of the effect on the run "
                             "has not been evaluated"),
                 "context": {"evaluations": self.kink["count"], "first_time_s": self.kink["first_time_s"]}})
+        if self.fold["count"]:
+            out.append({
+                "code": FOLD_WARNING_CODE, "severity": "warning",
+                "message": ("the exit pressure root of the numerical isentropic flow at the area ratio A_e / A_t lies downstream of a "
+                            "minimum of G at the low-pressure end of the phase-transition plateau (p_low): the returned exit is a root "
+                            "beyond that fold. An evaluation of the same state without the history of the previous ones can raise "
+                            "E_ENERGY_EXIT_OUT_OF_RANGE"),
+                "context": {"evaluations": self.fold["count"], "first_time_s": self.fold["first_time_s"]}})
         if self.separation["count"]:
             out.append({
                 "code": SEPARATION_WARNING_CODE, "severity": "warning",
@@ -418,6 +440,11 @@ class NumericalPath:
     def provenance(self) -> Dict[str, Any]:
         out = {"numerical_path_evaluations": self.n_numeric, "closed_form_evaluations": self.n_closed,
                "numerical_path_switches": self.n_switches, "throat_kink_evaluations": self.n_kink}
+        # these two keys are present only when the count is not zero
+        if self.fold["count"]:
+            out["exit_beyond_fold_evaluations"] = self.fold["count"]
+        if self.n_fold_undetermined:
+            out["exit_fold_undetermined_evaluations"] = self.n_fold_undetermined
         if self.compute_separation:
             out["separated_evaluations"] = self.n_separated
         return out

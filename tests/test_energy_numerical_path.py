@@ -16,15 +16,17 @@ from dataclasses import asdict
 from types import SimpleNamespace
 
 import pytest
+from scipy.optimize import brentq
 
 import gribs.config.loader
 from gribs.config import Config
 from gribs.energy import recovery
 from gribs.energy.exceptions import ExitOutOfRangeError, StateRecoveryError
 from gribs.energy.isentrope import default_d_relative
-from gribs.energy.isentrope_flow import Expansion, find_throat
-from gribs.energy.numerical_path import (DEFAULT_SETTINGS, KINK_WARNING_CODE, SEPARATION_WARNING_CODE, NumericalPath,
-                                         NumericalPathSettings)
+from gribs.energy import numerical_path
+from gribs.energy.isentrope_flow import Expansion, exit_state_near, find_throat, find_throat_near, supersonic_limit
+from gribs.energy.numerical_path import (DEFAULT_SETTINGS, FOLD_WARNING_CODE, KINK_WARNING_CODE, SEPARATION_WARNING_CODE,
+                                         NumericalPath, NumericalPathSettings)
 from gribs.energy.nozzle_from_state import nozzle_state_from_chamber
 import test_energy_integrator as tei
 import test_energy_plateau_integration as tpl
@@ -458,7 +460,6 @@ def test_n12_an_area_ratio_beyond_the_fold_raises_the_exit_out_of_range_error_an
     p, rec = 5.0e6, SimpleNamespace(on_plateau=True, phi=0.45)
     exp = path._expansion(rec, p, T_M, B_E, "k")
     th = find_throat(exp, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
-    from gribs.energy.isentrope_flow import supersonic_limit
     lim = supersonic_limit(exp, th, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
     ok = path._numerical(rec, p, T_M, 1.0, At0, (1.0 + 0.5 * (lim.eps_max - 1.0)) * At0, c, B_E, "k", None, "test")
     assert ok.exit_class == "choked_supersonic"
@@ -466,6 +467,69 @@ def test_n12_an_area_ratio_beyond_the_fold_raises_the_exit_out_of_range_error_an
         path._numerical(rec, p, T_M, 1.0, At0, (1.0 + 1.5 * (lim.eps_max - 1.0)) * At0, c, B_E, "k", None, "test")
     assert ExitOutOfRangeError.code == "E_ENERGY_EXIT_OUT_OF_RANGE" and "E_ENERGY_EXIT_OUT_OF_RANGE" in str(caught.value)
     assert isinstance(caught.value, StateRecoveryError)
+
+
+class _SeededPath(NumericalPath):
+    """A NumericalPath whose history (the hint of the continuation) the test gives."""
+
+    def seed(self, hint):
+        self._hint = hint
+
+
+def _fold_run():
+    """The chamber of test_n12: two evaluations at an area ratio beyond the fold, the second with the hint of a root downstream of
+    p_low (the history that the continuation follows); then the same chamber at an area ratio before the fold."""
+    c = make_config(p_a=1.0e3, Cd=1.0, eta_thrust=1.0)
+    path = _SeededPath(c, SimpleNamespace(provider=Gas(T_m=T_M)), LADDER_300)
+    p, rec = 5.0e6, SimpleNamespace(on_plateau=True, phi=0.45)
+    exp = path._expansion(rec, p, T_M, B_E, "k")
+    th = find_throat(exp, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
+    lim = supersonic_limit(exp, th, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
+    eps = 1.0 + 1.5 * (lim.eps_max - 1.0)
+    x_root = brentq(lambda x: th.G_star / exp._G(math.exp(x)) - eps, math.log(exp.p_floor), math.log(exp.p_low) - 0.1)
+    out = []
+    for k, (e, hint) in enumerate(((eps, math.exp(x_root)), (eps, math.exp(x_root)), (1.0 + 0.5 * (lim.eps_max - 1.0), None))):
+        path.seed(None if hint is None else {"throat_class": th.classification, "r_t": th.p_t_Pa / p, "r_e": hint / p})
+        nz, _ = path.nozzle(rec=rec, p_stag=p, T_stag=T_M, R_eff=R_GAS, gamma_s=1.4, Yg=1.0, At=At0, Ae=e * At0, c=c, B_e=B_E,
+                            key=("fold", k), t=0.5 + k)
+        out.append((nz, path.last))
+    return path, out
+
+
+@pytest.mark.fast
+def test_n12b_an_exit_beyond_the_fold_is_counted_with_one_warning_and_an_exit_before_it_is_not():
+    path, out = _fold_run()
+    assert [r.exit_fold for _, r in out] == ["beyond_fold", "beyond_fold", "none"]
+    assert path.stats["exit_warm"] == 2
+    w = path.warnings()
+    assert [x["code"] for x in w] == [FOLD_WARNING_CODE] and w[0]["severity"] == "warning"
+    assert w[0]["context"] == {"evaluations": 2, "first_time_s": 0.5} and "E_ENERGY_EXIT_OUT_OF_RANGE" in w[0]["message"]
+    prov = path.provenance()
+    assert prov["exit_beyond_fold_evaluations"] == 2 and "exit_fold_undetermined_evaluations" not in prov
+
+
+@pytest.mark.fast
+def test_n12c_the_fold_diagnostic_does_not_change_the_values_of_the_continuation():
+    """The values of a beyond-fold evaluation are those of exit_state_near alone (which does not call the diagnostic)."""
+    path, out = _fold_run()
+    nz, r = out[1]
+    assert r.exit_fold == "beyond_fold"
+    exp = path._expansion(SimpleNamespace(on_plateau=True, phi=0.45), 5.0e6, T_M, B_E, "again")
+    th = find_throat_near(exp, p_hint=r.p_t, width=DEFAULT_SETTINGS.bracket_width, ln_p_xtol=DEFAULT_SETTINGS.ln_p_xtol,
+                          kink_dlnp=DEFAULT_SETTINGS.kink_dlnp)
+    eps = nz["A_eff"] / At0
+    ex = exit_state_near(exp, th, eps=eps, p_a=1.0e3, eta=1.0, A_t=At0, p_exit_hint=r.p_e, width=DEFAULT_SETTINGS.bracket_width)
+    assert rel(nz["pe"], ex.p_e_Pa) <= 1.0e-9 and rel(nz["mdot"], ex.mdot_kg_per_s) <= 1.0e-9 and rel(nz["F"], ex.F_N) <= 1.0e-9
+    assert nz["regime"] == "choked"
+
+
+@pytest.mark.fast
+def test_n12d_an_undetermined_fold_test_is_counted_apart_and_gives_no_warning():
+    _, path = numeric_path(Gas(T_m=T_M))
+    path._count(True, numerical_path._Record(True, exit_fold="undetermined"), 0.0)
+    assert path.warnings() == [] and path.fold["count"] == 0
+    prov = path.provenance()
+    assert prov["exit_fold_undetermined_evaluations"] == 1 and "exit_beyond_fold_evaluations" not in prov
 
 
 @pytest.mark.fast

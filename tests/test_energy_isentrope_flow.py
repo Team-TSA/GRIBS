@@ -15,8 +15,8 @@ from scipy.optimize import brentq
 
 from gribs.energy.exceptions import StateRecoveryError
 from gribs.energy.isentrope import plateau_gamma_sT
-from gribs.energy.isentrope_flow import (Expansion, exit_state, find_throat, sound_speed_plateau_sides, sound_speed_single_phase,
-                                         supersonic_limit)
+from gribs.energy.isentrope_flow import (Expansion, FlowState, exit_beyond_fold, exit_state, exit_state_near, find_throat,
+                                         sound_speed_plateau_sides, sound_speed_single_phase, supersonic_limit)
 from test_energy_isentrope import B_E, D_REL, RU, T1_TOL, T_M, Counting, Gas, _stagnation, orders, rel
 
 N_GRID, KINK, XTOL = 200, 1.0e-3, 1.0e-10
@@ -329,6 +329,37 @@ def test_g03_a_branch_without_a_fold_in_the_range_is_reported_as_such():
     th = find_throat(exp, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
     lim = supersonic_limit(exp, th, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
     assert lim.classification == "none_in_range" and lim.eps_max > 1.0 and lim.p_Pa == exp.p_floor
+
+
+# ------------------------------------------------------------------------------- the diagnostic of an exit beyond the fold
+@pytest.mark.fast
+def test_g04_a_continuation_root_beyond_the_fold_is_detected_and_a_root_before_it_is_not():
+    p0, p_a, A_t = 5.0e6, 1.0e3, 1.0e-3
+    _, exp = isothermal_expansion(0.45, p0, p_floor=1.0e-3 * p0)
+    th = find_throat(exp, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
+    lim = supersonic_limit(exp, th, n_grid=N_GRID, kink_dlnp=KINK, ln_p_xtol=XTOL)
+    eps = 1.0 + 1.5 * (lim.eps_max - 1.0)                          # beyond the fold: the cold scan finds no continuous solution
+    assert exit_state(exp, th, eps=eps, p_a=p_a, eta=1.0, A_t=A_t, n_grid=N_GRID).classification == "out_of_range"
+    x_root = brentq(lambda x: th.G_star / exp._G(math.exp(x)) - eps, math.log(exp.p_floor), math.log(exp.p_low) - 0.05)
+    ex = exit_state_near(exp, th, eps=eps, p_a=p_a, eta=1.0, A_t=A_t, p_exit_hint=math.exp(x_root), width=0.01)
+    assert ex.classification == "choked_supersonic" and ex.p_e_Pa < exp.p_low
+    cached = set(exp._cache)
+    found = exit_beyond_fold(exp, p_t=th.p_t_Pa, p_e=ex.p_e_Pa, kink_dlnp=KINK)
+    assert found.classification == "beyond_fold" and found.p_fold_Pa == exp.p_low
+    assert set(exp._cache) == cached                                # the states of the test are not left in the cache
+    # an exit above p_low is not tested
+    assert exit_beyond_fold(exp, p_t=th.p_t_Pa, p_e=1.01 * exp.p_low, kink_dlnp=KINK).classification == "none"
+    # a state that cannot be recovered is not reported as "none"
+    exp._cache[exp.p_low] = FlowState("state_error", exp.p_low, message="synthetic")
+    failed = exit_beyond_fold(exp, p_t=th.p_t_Pa, p_e=ex.p_e_Pa, kink_dlnp=KINK)
+    assert failed.classification == "undetermined" and "synthetic" in failed.message and exp._cache[exp.p_low].status == "state_error"
+
+
+@pytest.mark.fast
+def test_g05_a_path_without_a_plateau_has_no_fold_and_computes_no_state():
+    gas, exp = ideal_expansion(1.4)
+    assert not exp.has_plateau
+    assert exit_beyond_fold(exp, p_t=2.6e6, p_e=1.0e4, kink_dlnp=KINK).classification == "none" and exp._cache == {}
 
 
 # ----------------------------------------------------------------------------------------------------- reverse scenarios

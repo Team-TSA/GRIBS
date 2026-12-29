@@ -513,7 +513,8 @@ def exit_state_near(exp: Expansion, throat: Throat, *, eps: float, p_a: float, e
     None) and the exit pressure as the root of G* / G = eps in [p_hint exp(-width), p_hint exp(+width)] below p_t.  Returns None, and the
     caller must use exit_state (the cold scan), when the throat is not usable, the area ratio is 1 or p_a >= p_0 (those are cheap in
     exit_state), the interval does not bracket the root, or a state could not be recovered.  The branch between p_t and the root is
-    taken to be monotone (no fold): a fold makes the root disappear from the interval or is found by exit_state."""
+    taken to be monotone and is not checked for a fold: the root returned can lie downstream of a minimum of G (report 984), and the
+    cold scan of exit_state can miss such a fold on a coarse grid.  exit_beyond_fold tests the fold at p_low (diagnostic only)."""
     _check_positive("width", width)
     for name, value in (("eps", eps), ("p_a", p_a), ("eta", eta), ("A_t", A_t)):
         _check_positive(name, value)
@@ -548,6 +549,37 @@ def exit_state_near(exp: Expansion, throat: Throat, *, eps: float, p_a: float, e
         return ExitState("choked_supersonic", True, p_e, st.u_m_per_s, st.T_K, mdot, eta * mdot * st.u_m_per_s + (p_e - p_a) * A_e, None, st)
     except (_Failed, ValueError):
         return None
+
+
+# ------------------------------------------------------------------------- the diagnostic of an exit beyond the fold at p_low
+@dataclass(frozen=True)
+class FoldCheck:
+    """classification: "beyond_fold" (p_e < p_low < p_t and G just below p_low is larger than G at p_low; p_fold_Pa = p_low),
+    "none" (no such fold found, or not tested) or "undetermined" (a state needed by the test could not be recovered)."""
+    classification: str
+    p_fold_Pa: Optional[float] = None
+    message: str = ""
+
+
+def exit_beyond_fold(exp: Expansion, *, p_t: float, p_e: float, kink_dlnp: float) -> FoldCheck:
+    """Whether the exit root p_e lies downstream of a minimum of G at the low-pressure end p_low of the plateau.  Along the path
+    dG/dp = (M^2 - 1) / u, so M < 1 just below p_low means that G increases there as p falls.  G(p_low) is compared with
+    G(p_low exp(-kink_dlnp)); only this end of the plateau is tested (a minimum elsewhere is not looked for).  Without a plateau,
+    or unless p_e < p_low < p_t, no state is computed.  The states computed here are not left in the cache of exp, so that the
+    diagnostics that read the cache do not depend on this test."""
+    _check_positive("kink_dlnp", kink_dlnp)
+    if not (exp.has_plateau and p_e < exp.p_low < p_t):
+        return FoldCheck("none")
+    probes = (exp.p_low, exp.p_low * math.exp(-kink_dlnp))
+    added = [p for p in probes if p not in exp._cache]
+    try:
+        G_edge, G_below = [exp._G(p) for p in probes]
+    except (_Failed, StateRecoveryError, ValueError) as exc:
+        return FoldCheck("undetermined", message=str(exc))
+    finally:
+        for p in added:
+            exp._cache.pop(p, None)
+    return FoldCheck("beyond_fold", exp.p_low) if G_below > G_edge else FoldCheck("none")
 
 
 # --------------------------------------------------------------------------------------------------- the speed of sound
