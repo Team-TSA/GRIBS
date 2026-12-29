@@ -186,3 +186,53 @@ def test_the_option_of_a_loaded_document_reaches_the_numerical_path_of_a_run():
     assert SEPARATION_WARNING_CODE not in [w["code"] for w in on["warnings"]]
     assert SEPARATION_WARNING_CODE in [w["code"] for w in off["warnings"]]
     assert on["sol_burn"].y[ei.IIMP, -1] != off["sol_burn"].y[ei.IIMP, -1]
+
+
+# ------------------------------------------------------------------------------- the count of the separated evaluations
+COUNT = "separated_evaluations"
+BASE_KEYS = {"numerical_path_evaluations", "closed_form_evaluations", "numerical_path_switches", "throat_kink_evaluations"}
+
+
+@pytest.mark.fast
+def test_the_count_is_in_the_provenance_only_with_the_option_true():
+    _, on, _, _ = one(True)
+    assert set(on.provenance()) == BASE_KEYS | {COUNT} and on.provenance()[COUNT] == 1
+    for option in (None, False):
+        _, path, _, _ = one(option)
+        assert set(path.provenance()) == BASE_KEYS
+
+
+@pytest.mark.fast
+@pytest.mark.parametrize("eps, over", [(EPS, dict(use_separation=False)), (1.0, {}), (EPS, dict(p_a=1.0e5))])
+def test_the_count_is_zero_without_the_condition(eps, over):
+    _, path, _, _ = one(True, eps, **over)
+    assert path.provenance()[COUNT] == 0
+
+
+@pytest.mark.fast
+def test_the_count_is_zero_without_a_separation_point():
+    _, probe, _, _ = one(None, sep_ratio=0.95)
+    _, path, _, _ = one(True, sep_ratio=0.95, p_a=1.02 * probe.last.p_t / 0.95)
+    assert path.provenance()[COUNT] == 0 and codes(path) == [SEPARATION_WARNING_CODE]
+
+
+@pytest.mark.fast
+def test_a_repeated_call_is_counted_as_in_the_evaluations_of_the_warning():
+    """The second call has the same key and area and is answered from the cache; both counts take it."""
+    c_on, on = make(True)
+    c_off, off = make(None)
+    for c, path in ((c_on, on), (c_off, off)):
+        call(path, c, T, P0, EPS)
+        record = path.last
+        call(path, c, T, P0, EPS)
+        assert path.last is record
+    (w,) = off.warnings()
+    assert on.provenance()[COUNT] == w["context"]["evaluations"] == 2
+
+
+@pytest.mark.fast
+def test_the_count_of_a_run_is_in_its_provenance():
+    on, off, false = short_run(True), short_run(None), short_run(False)
+    assert on["provenance"][COUNT] >= 1
+    assert on["provenance"][COUNT] == on["model"].numeric.n_separated
+    assert COUNT not in off["provenance"] and COUNT not in false["provenance"]

@@ -34,7 +34,8 @@ isentrope_flow.separated_exit: p_e = p_sep = sep_ratio p_a, u_e and A_eff = A_se
 F = eta_thrust mdot u(p_sep) + (p_sep - p_a) A_sep, regime "separated" (quasi-one-dimensional, steady; wall pressure p_a downstream
 of the separation point; the mass flow is unchanged), and it is not counted in that warning.  Where separated_exit finds no
 separation point (p_sep >= p_t, for example) the attached values and the warning stay.  The gate, the continuation hint, the margin
-and the recorded exit pressure are those of the attached flow in both cases.
+and the recorded exit pressure are those of the attached flow in both cases.  With the option true, provenance() has the key
+separated_evaluations (the number of calls that returned the separated flow; 0 when none did); otherwise the key is absent.
 """
 from __future__ import annotations
 
@@ -104,6 +105,7 @@ class _Record:
     #: {"species": sorted names, "T_K", "p_Pa", "area_ratio": G* / G(p)}; None when there is none. The point is chosen among the
     #: already computed states with p_e <= p <= p_t (not downstream of the exit); it is not the boundary where the species appears
     undeclared_condensed: Optional[Dict[str, Any]] = None
+    separated: bool = False                        # nz holds the values of separated_exit
 
 
 class _Watch:
@@ -130,7 +132,10 @@ class NumericalPath:
 
     The first argument c is a gribs.config.Config that carries the attribute .energy (an energy-model configuration of
     gribs.energy.config_model; gribs.config.loader sets it when the document has "energy_model"), not the energy configuration
-    itself: the constructor reads c.energy.condensed.transitions and c.energy.recovery.root_tolerance."""
+    itself: the constructor reads c.energy.condensed.transitions and c.energy.recovery.root_tolerance.
+
+    n_separated counts by the rule of the evaluations of the separation warning: one per nozzle() call whose record has the property,
+    including a repeated call with the same arguments that is answered from the cache."""
 
     def __init__(self, c, inputs, settings: NumericalPathSettings = DEFAULT_SETTINGS):
         trs = c.energy.condensed.transitions
@@ -145,7 +150,7 @@ class NumericalPath:
         self.s = settings
         # getattr: c.energy of a caller that builds it by hand may not have the optional key
         self.compute_separation = getattr(c.energy, "numerical_path_separation", None) is True
-        self.n_numeric = self.n_closed = self.n_switches = self.n_kink = 0
+        self.n_numeric = self.n_closed = self.n_switches = self.n_kink = self.n_separated = 0
         self._last_numeric: Optional[bool] = None
         self.separation: Dict[str, Any] = {"count": 0, "first_time_s": None, "min_pe_over_pa": None}
         self.kink: Dict[str, Any] = {"count": 0, "first_time_s": None}
@@ -182,6 +187,8 @@ class NumericalPath:
                     self.kink["first_time_s"] = t
                 self.kink["count"] += 1
                 self.n_kink += 1
+            if r.separated:
+                self.n_separated += 1
             if r.separation_ratio is not None:
                 if self.separation["count"] == 0:
                     self.separation["first_time_s"] = t
@@ -349,6 +356,7 @@ class NumericalPath:
             margin = eps - th.G_star / exp.state_at(c.p_a).G
         sep = pe / c.p_a if (ex.choked and c.use_separation and eps > 1.0 and pe < c.sep_ratio * c.p_a) else None
         undeclared = self._undeclared_condensed(exp, th, pe)          # before the state at p_sep enters the cache of exp
+        separated = False
         if sep is not None and self.compute_separation:
             sp = separated_exit(exp, th, ex, eps=eps, p_a=c.p_a, sep_ratio=c.sep_ratio, eta=c.eta_thrust, Cd=c.Cd, A_t=At)
             if sp is not None:                                        # None: no separation point, the attached values stay
@@ -358,9 +366,9 @@ class NumericalPath:
                 # the momentum term has the mass flow of this function (Cd, then the split); the area has no Cd
                 F_sep = c.eta_thrust * mdot_total * sp.v_sep_m_per_s + (sp.p_sep_Pa - c.p_a) * sp.A_sep_m2
                 nz.update(F=F_sep, pe=sp.p_sep_Pa, ve=sp.v_sep_m_per_s, A_eff=sp.A_sep_m2, regime="separated")
-                sep = None
+                sep, separated = None, True
         return _Record(True, nz, margin, th.classification, ex.classification, th.p_t_Pa, pe, sep, x, reason,
-                       undeclared_condensed=undeclared)
+                       undeclared_condensed=undeclared, separated=separated)
 
     def _undeclared_condensed(self, exp: Expansion, th: Throat, p_e: float) -> Optional[Dict[str, Any]]:
         """Diagnostic of a condensed species that is not declared.
@@ -408,5 +416,8 @@ class NumericalPath:
         return out
 
     def provenance(self) -> Dict[str, Any]:
-        return {"numerical_path_evaluations": self.n_numeric, "closed_form_evaluations": self.n_closed,
-                "numerical_path_switches": self.n_switches, "throat_kink_evaluations": self.n_kink}
+        out = {"numerical_path_evaluations": self.n_numeric, "closed_form_evaluations": self.n_closed,
+               "numerical_path_switches": self.n_switches, "throat_kink_evaluations": self.n_kink}
+        if self.compute_separation:
+            out["separated_evaluations"] = self.n_separated
+        return out
