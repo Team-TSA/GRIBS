@@ -5,6 +5,7 @@ module variables.  Nothing here says that sep_ratio has any particular value.
 Chamber of the single calls: T = 3500 K, p_0 = 5e6 Pa, eps = 1.7, A_t = 1e-3 m^2, sep_ratio = 0.4 (test_energy_h27_separation_switch).
 """
 import dataclasses
+import json
 from dataclasses import asdict
 from types import SimpleNamespace
 
@@ -16,7 +17,9 @@ from gribs.energy.exceptions import StateRecoveryError
 from gribs.energy.numerical_path import DEFAULT_SETTINGS, SEPARATION_WARNING_CODE, NumericalPath
 from gribs.errors import ConfigurationError
 from gribs.simulation import energy_integrator as ei
+from gribs.simulation import energy_postprocess as ep
 import test_energy_plateau_integration as tpl
+import test_energy_solid_reference_pressure as tsr
 from test_energy_isentrope import T_M, Gas
 from test_energy_numerical_path import At0, call
 
@@ -236,3 +239,61 @@ def test_the_count_of_a_run_is_in_its_provenance():
     assert on["provenance"][COUNT] >= 1
     assert on["provenance"][COUNT] == on["model"].numeric.n_separated
     assert COUNT not in off["provenance"] and COUNT not in false["provenance"]
+
+
+# ------------------------------------------------------------------------- from a JSON file to the settings of the summary
+@pytest.mark.integration
+@pytest.mark.parametrize("extra", [{KEY: True}, {KEY: False}, {}])
+def test_the_key_of_a_json_file_is_in_the_settings_of_the_summary(tmp_path, extra):
+    """run_energy_case builds its own provider, so the synthetic one of this file cannot be given to it: the case is the
+    reference_constant one of test_energy_solid_reference_pressure (no CEA), 2 ms.  Omitted: the key is absent."""
+    doc = {**tpl.G1, "two_phase_model": {**tpl.G1["two_phase_model"], "mode": "homogeneous_equilibrium"},
+           "solver": {**tpl.G1["solver"], "burning_time_limit_s": 0.002}, "energy_model": {**tsr.ENERGY, **extra}}
+    path = tmp_path / "case.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    outcome = ep.run_energy_case(gribs.config.loader.load_json_configuration(path))
+    assert outcome.error is None
+    settings = outcome.energy_model["settings"]
+    assert {k: v for k, v in settings.items() if k == KEY} == extra and all(settings[k] is v for k, v in extra.items())
+
+
+# --------------------------------------------------------------------------------------- with unchoked_policy = "stop"
+def stop_run(option, **over):
+    """short_run with unchoked_policy "stop" and p0_init 3e6 Pa (an assumed input: with the p0_init of the document the initial
+    state of these runs is not choked)."""
+    c0 = load({} if option is None else {KEY: option})
+    sub = type("ConfigWithEnergy", (Config,), {"energy": c0.energy})
+    c = sub(**{**asdict(c0), "R_p": 0.0045, "t_max": 0.05, "blowdown": False, "sep_ratio": 0.9, "p_a": 4.0e5, "eps_nozzle": 4.0,
+               "use_separation": True, "unchoked_policy": "stop", "p0_init": 3.0e6, **over})
+    return ei.run_model_energy(c, ei.EnergyRunInputs(provider=tpl.PlateauProvider(), element_fractions=tpl.FRACTIONS))
+
+
+@pytest.mark.fast
+@pytest.mark.parametrize("option", [True, None])
+def test_stop_rejects_a_separated_initial_state_as_not_choked(option):
+    """Record: the initial state (sep_ratio 0.9, p_a 4e5 Pa) has regime "separated", and "stop" accepts only "choked".  The
+    same with the option omitted; with use_separation false the same run goes to burnout."""
+    with pytest.raises(ValueError) as info:
+        stop_run(option)
+    assert type(info.value) is ValueError
+    assert str(info.value) == "Initial state is not choked: policy 'stop' has nothing to integrate."
+    run = stop_run(option, use_separation=False)
+    assert run["init_regime"] == "choked" and run["stop_burn"] == "burnout"
+
+
+@pytest.mark.integration
+def test_stop_with_the_option_ends_the_blowdown_with_choking_loss():
+    """Record: sep_ratio 0.4, p_a 2e5 Pa; the initial state is "choked", the burn ends at burnout and the blowdown at
+    choking-loss, with separated evaluations on the way.  The last node is the root of the choke margin, so the side of the
+    root, and with it the regime of that node ("separated" or "subsonic"), is decided by rounding: the regime is pinned to the
+    sign of the margin there, and to "separated" 1e-4 s before."""
+    run = stop_run(True, sep_ratio=0.4, p_a=2.0e5, blowdown=True, t_max=5.0, blowdown_tmax=1.0)
+    assert run["init_regime"] == "choked"
+    assert run["stop_burn"] == "burnout" and run["stop_blow"] == "choking-loss"
+    assert run["provenance"][COUNT] >= 1
+    model, sol = run["model"], run["sol_blow"]
+    end = model.terms(sol.y[:, -1], False, sol.t[-1])
+    assert abs(end["choke_margin_numeric"]) < 1.0e-6
+    assert end["nz"]["regime"] == ("separated" if end["choke_margin_numeric"] > 0.0 else "subsonic")
+    t = sol.t[-1] - 1.0e-4
+    assert t > sol.t[0] and model.terms(sol.sol(t), False, t)["nz"]["regime"] == "separated"
