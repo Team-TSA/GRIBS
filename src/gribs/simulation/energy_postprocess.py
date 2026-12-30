@@ -72,6 +72,13 @@ BURN_SURFACE_INTERPRETATION = (
     "A: the burn-surface term is written on the solid side, form (a): mdot_burn*h_s - p*A_b*r, with h_s evaluated at the far "
     "temperature of the grain (T_grain_inf) on the absolute enthalpy basis; heat through the burn surface is included by that "
     "evaluation and not added separately (contract 164 sections 1b, 2b-4.3)")
+#: The text for a run with kappa_T or alpha_V given (the net term of the right-hand side is then mdot*u_s(T, p)).
+BURN_SURFACE_INTERPRETATION_COMPRESSIBLE = (
+    "A: the burn-surface term is written on the solid side as mdot_burn*u_s(T, p), with u_s of report 928: "
+    "u_s = h_s - p_ref*v_r + D, D = v_r*[(1 - alpha_V*T)*A + p_ref - p*exp(-kappa_T*dp)], "
+    "A = (1 - exp(-kappa_T*dp))/kappa_T (A = dp for kappa_T = 0), where h_s is the value at the reference pressure p_ref, "
+    "v_r = 1/rho_p, dp = p - p_ref and T = T_grain_inf; kappa_T and alpha_V are taken as constant; the work of compressing "
+    "the remaining solid and the heat leaving the solid are not included")
 H0_OUT_DEFINITION = (
     "H0_out = h_cv with h_cv = u + p*V_free/M (u = E_cv/M, the contents at rest; V_free = V_gas in the V0 convention, so this "
     "is u + n*Ru*T, the enthalpy of the equilibrium state). For contents at rest this is the stagnation "
@@ -306,9 +313,14 @@ def _run_energy_case(loaded) -> EnergyOutcome:
             del settings["burn_surface"]["solid_enthalpy"][key]
     if cfg.energy.numerical_path_separation is None:
         del settings["numerical_path_separation"]
+    solid = cfg.energy.burn_surface.solid_enthalpy
+    # the condition under which the right-hand side (energy_integrator, _EnergyModel.terms) uses u_s_compressible
+    interpretation = (BURN_SURFACE_INTERPRETATION
+                      if solid.isothermal_compressibility_1_Pa is None and solid.volumetric_expansion_1_K is None
+                      else BURN_SURFACE_INTERPRETATION_COMPRESSIBLE)
     energy_model = {
         "scope": SCOPE, "contract": "reports/164_P8_A6_STAGE2_CONTRACT.md", "burn_surface_form": cfg.energy.burn_surface.form,
-        "burn_surface_interpretation": BURN_SURFACE_INTERPRETATION, "H0_out_definition": H0_OUT_DEFINITION,
+        "burn_surface_interpretation": interpretation,"H0_out_definition": H0_OUT_DEFINITION,
         "held_items_adopted": list(HELD_ITEMS_ADOPTED),
         "gamma_s": {"definition": run["provenance"]["gamma_s_definition"], "min": gamma_min, "max": gamma_max},
         "provenance": json.loads(json.dumps(run["provenance"], default=str)),

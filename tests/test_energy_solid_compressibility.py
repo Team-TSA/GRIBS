@@ -206,3 +206,43 @@ def test_h_the_keys_of_a_loaded_configuration_act_over_a_run():
     y_base, y_new = base["sol_burn"].sol(t), new["sol_burn"].sol(t)
     # accumulated inflow per generated mass differs from that of the run without the keys by more than the solver tolerance
     assert abs(y_new[ei.IWB] / y_new[ei.IMG] - y_base[ei.IWB] / y_base[ei.IMG]) > 1.0e-6 * abs(H_S)
+
+
+# the text of a run without kappa_T and alpha_V, written out so that a change of any byte is seen
+FORM_A_TEXT = (
+    "A: the burn-surface term is written on the solid side, form (a): mdot_burn*h_s - p*A_b*r, with h_s evaluated at the far "
+    "temperature of the grain (T_grain_inf) on the absolute enthalpy basis; heat through the burn surface is included by that "
+    "evaluation and not added separately (contract 164 sections 1b, 2b-4.3)")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("extra,compressible", (
+    ({}, False),
+    ({"reference_pressure_Pa": P_REF}, False),
+    ({"reference_pressure_Pa": P_REF, KAPPA_KEY: KAPPA}, True),
+    ({"reference_pressure_Pa": P_REF, ALPHA_KEY: ALPHA}, True),
+    ({"reference_pressure_Pa": P_REF, KAPPA_KEY: KAPPA, ALPHA_KEY: ALPHA}, True),
+    ({"reference_pressure_Pa": P_REF, KAPPA_KEY: 0.0}, True),
+    ({"reference_pressure_Pa": P_REF, ALPHA_KEY: 0.0}, True),
+))
+def test_i_the_interpretation_text_follows_the_inflow_of_the_right_hand_side(extra, compressible):
+    loaded = gribs.config.loader.configuration_from_document(document(extra, burning_time_limit_s=0.002))
+    outcome = ep.run_energy_case(loaded)
+    assert outcome.error is None
+    text = outcome.energy_model["burn_surface_interpretation"]
+    if compressible:
+        assert text == ep.BURN_SURFACE_INTERPRETATION_COMPRESSIBLE
+        assert text.startswith("A:") and "mdot_burn*u_s(T, p)" in text
+    else:
+        assert text == FORM_A_TEXT
+    # the same configuration in the right-hand side, at a pressure away from p_ref
+    p, T, x = STATES[-1]
+    model, y = model_and_state(loaded.config, p, T, x)
+    k = model.terms(y, True)
+    if compressible:
+        u = u_s_compressible(H_S, T_GRAIN, k["p"], P_REF, loaded.config.rho_p,
+                             extra.get(KAPPA_KEY, 0.0), extra.get(ALPHA_KEY, 0.0))
+        assert k["burn_net"] == k["mdot_burn"] * u
+    else:
+        h_s = H_S if not extra else H_S + (k["p"] - P_REF) / loaded.config.rho_p
+        assert k["burn_net"] == k["mdot_burn"] * h_s - k["p"] * k["Ab"] * k["r"]

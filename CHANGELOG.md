@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- Energy mode: when `isothermal_compressibility_1_Pa` or `volumetric_expansion_1_K` is given, the summary's `energy_model.burn_surface_interpretation` describes the inflow `mdot_burn*u_s(T, p)`. When both are omitted the text is unchanged; no numerical value changes (AUTO-20261231-02, ROADMAP 6).
 - `MODEL_LIMITATIONS.md` item 2 (H-14): the report 1035 values for the gas accumulation in the convergent section and for the heat storage in its wall (assumed inputs, computed outside the product); item 17 (b): line-number references replaced by function references (documentation only; AUTO-20261230-60, ROADMAP 11, 10).
 - Tests: the stop at an undeclared phase transition met in the initial evaluation at t = 0 has the evaluation time `t = 0 s` once, with the species names and the pressure (synthetic provider, no CEA; no product code change); MODEL_LIMITATIONS item 12 (d) updated (AUTO-20261230-59, ROADMAP 5, 11).
 - Energy mode: the message of the `NoRootOutsidePlateauError` stop at an undeclared phase transition now also has, for both sides of the jump, the condensed species names and the pressure in Pa (`not available` for a side that cannot be evaluated), and, when raised from the right-hand side or an event, the evaluation time `t` in s (not necessarily an accepted step; the "no sign change of the energy residual" stop gets the time too). Exception type, exit code 4 and stop conditions are unchanged (AUTO-20261230-49, ROADMAP 5, 11).
