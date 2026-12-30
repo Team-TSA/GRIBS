@@ -21,6 +21,7 @@ import gribs.config.loader
 import gribs.simulation.energy_integrator as ei
 import gribs.simulation.integrator
 import test_energy_h24_undeclared_transition as H24
+import test_energy_plateau_integration as P
 from gribs.config import Config, geometry
 from gribs.energy.balance import ABSOLUTE_ENTHALPY_BASIS
 from gribs.energy.config_model import EnergyModeSettings
@@ -323,3 +324,40 @@ def test_h24_the_stop_on_an_output_row_path_has_the_node_time_once(undeclared_ru
     cause = error.__cause__
     assert type(cause) is NoRootOutsidePlateauError
     assert message in [f"{cause}; evaluation time t = {t:.10g} s" for t in undeclared_run["sol_burn"].t]
+
+
+class FillInsideTheJump(P.PlateauProvider):
+    """PlateauProvider whose first answer (the initial fill) has u in the middle of the jump at T_M.  It is not one function of
+    (T, p): a synthetic input made so that the recovery of the initial state stops (a list in the object, not a patch)."""
+    def __init__(self):
+        self.asked = []
+
+    def tp(self, T, p, B_e):
+        state = super().tp(T, p, B_e)
+        self.asked.append(T)
+        if len(self.asked) > 1:
+            return state
+        below, above = P.PlateauProvider().tp(P.T_M, p, B_e), P.PlateauProvider().tp(P.T_M * (1.0 + 1.0e-12), p, B_e)
+        return replace(state, u_J_per_kg=0.5 * (below.u_J_per_kg + above.u_J_per_kg))
+
+
+@pytest.mark.integration
+def test_h24_the_stop_at_the_initial_evaluation_has_the_time_zero_once():
+    condensed = {"volume": "neglected", "phases": [H24.SOLID_ONLY], "transitions": []}
+    c = config({**P.ENERGY, "condensed": condensed})
+    provider = FillInsideTheJump()
+    with pytest.raises(NoRootOutsidePlateauError) as info:
+        ei.run_model_energy(c, ei.EnergyRunInputs(provider=provider, element_fractions=P.FRACTIONS))
+    error = info.value
+    assert type(error) is NoRootOutsidePlateauError
+    assert provider.asked[0] == P.ENERGY["initial_fill"]["temperature_K"]
+    message = str(error)
+    assert message.startswith(H24.MESSAGE_2000 + "; below the jump: ")
+    sides = H24.SIDES.search(message)
+    assert sides is not None and (sides.group(1), sides.group(3)) == ("OX(s)", "OX(L)")
+    p_jump = c.p0_init * P.T_M / provider.asked[0]                     # the same gas amount and volume as the fill: p ~ T
+    assert [float(sides.group(i)) for i in (2, 4)] == pytest.approx([p_jump, p_jump], rel=1.0e-6)
+    assert message.count("evaluation time") == 1
+    cause = error.__cause__
+    assert type(cause) is NoRootOutsidePlateauError
+    assert message == f"{cause}; evaluation time t = 0 s"
