@@ -134,10 +134,11 @@ def test_f6_the_rows_make_an_element_basis_that_accepts_the_fill_of_the_mixture(
 
 # ---- H-17 (AUTO-20261130-08): origin of the atomic mass table and the paths it enters --------------------------------
 # Where the table is: src/gribs/energy/elements.py:20-24 (ATOMIC_MASS_KG_PER_KMOL, 24 elements); the comment at line 19 and
-# the module docstring at lines 9-10 say "IUPAC standard atomic weights as conventionally tabulated" and "NOT audited against
-# the atomic masses CEA uses internally (held item H-17)".  The code does not name an edition or a year of the IUPAC table;
-# which edition is used cannot be read from the code (the values H 1.00794, C 12.0107, N 14.0067, O 15.9994 are the digits
-# of the 2005-2007 era tables, but the file states no edition).  Which table GRIBS should use is NOT decided here.
+# the module docstring say "IUPAC standard atomic weights as conventionally tabulated" and that there is no comparison with the
+# atomic masses read directly from inside the CEA equilibrium calculation (H-17).  The code does not name an edition or a year
+# of the IUPAC table; which edition is used cannot be read from the code (the values H 1.00794, C 12.0107, N 14.0067, O 15.9994
+# are the digits of the 2005-2007 era tables, but the file states no edition).  Which table GRIBS uses is decided in contract
+# 164 section 11 H-17, not here.
 # Where the table enters (grep over src/gribs, the only users of ATOMIC_MASS_KG_PER_KMOL are in elements.py):
 #   check_formulas (elements.py:41, symbol membership), reactant_element_rows (elements.py:53, mass fraction of each element
 #   in a reactant), element_mass_fractions (elements.py:76, via reactant_element_rows).  Callers: energy/config_parse.py:19
@@ -302,3 +303,14 @@ def test_h17_g_the_mtot_and_reff_relative_differences_equal_the_report_715_formu
     assert r == pytest.approx(x / (1.0 - x), rel=H17_FORMULA_TOL)
     r_reff = (8314.51 / m_b - 8314.51 / m_table) / (8314.51 / m_table)
     assert r_reff == pytest.approx(-r / (1.0 + r), rel=H17_FORMULA_TOL)
+
+
+def test_h17_descriptions_in_the_run_output_do_not_say_not_audited():
+    """The two descriptions of the atomic-mass table in the run output (wiring provenance, held items adopted) name H-17."""
+    from gribs.energy import wiring
+    from gribs.simulation.energy_postprocess import HELD_ITEMS_ADOPTED
+
+    adopted = [item for item in HELD_ITEMS_ADOPTED if item.startswith("H-17")]
+    assert len(adopted) == 1 and "not audited" not in adopted[0].lower()
+    source = Path(wiring.__file__).read_text(encoding="utf-8")
+    assert "not audited" not in source.lower() and "H-17)" in source

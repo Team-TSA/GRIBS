@@ -130,7 +130,8 @@ def build_energy_inputs(c):
     provenance = {"element_mass_fractions": dict(fractions), "propellant_formulas": {k: dict(v) for k, v in
                   e.propellant_formulas.items()}, "reactants_wt_percent": dict(wt),
                   "atomic_mass_table": "energy/elements.py ATOMIC_MASS_KG_PER_KMOL (IUPAC standard atomic weights, conventional "
-                                       "digits; NOT audited against the atomic masses of CEA, held item H-17)",
+                                       "digits; H, C, N, O, Al, Cl compared with the cea 3.3.4 API values, only Al differs; no comparison "
+                                       "with the masses inside the CEA equilibrium calculation, H-17)",
                   "enthalpy_convention": ABSOLUTE_ENTHALPY_BASIS,
                   "solid_density_source": "Config.rho_p (the one density of the solid, B-15; there is no energy_model key)",
                   "temperature_search_K": list(e.recovery_search.temperature_search_K),

@@ -6,8 +6,9 @@ inferred from a CEA species name: the caller states it (energy_model.propellant_
 atoms}).  Element symbols are case-sensitive ("Cl" is chlorine, "CL" is not an element; "Co" is cobalt, "CO" is not an element;
 carbon monoxide is {"C": 1, "O": 1}).
 
-Atomic masses: IUPAC standard atomic weights as conventionally tabulated.  They are NOT audited against the atomic masses CEA
-uses internally (held item H-17); the difference does not enter a synthetic fixture, but it must be checked before a real case.
+Atomic masses: IUPAC standard atomic weights as conventionally tabulated.  For H, C, N, O, Al and Cl they were compared with the
+atomic masses the cea 3.3.4 API returns (reports 711, 715): only Al differs (table 26.9815, cea 26.981538).  There is no
+comparison with the atomic masses read directly from inside the CEA equilibrium calculation (contract 164 section 11 H-17).
 
 Standard library and gribs.errors only.
 """
@@ -16,7 +17,7 @@ from typing import Dict, Mapping
 
 from gribs.errors import ConfigurationError
 
-#: Atomic mass [kg/kmol] by element symbol (case-sensitive).  Unaudited against CEA (H-17).
+#: Atomic mass [kg/kmol] by element symbol (case-sensitive).  Compared with cea 3.3.4 API values, not CEA's internal ones (H-17).
 ATOMIC_MASS_KG_PER_KMOL: Dict[str, float] = {
     "H": 1.00794, "Li": 6.941, "B": 10.811, "C": 12.0107, "N": 14.0067, "O": 15.9994, "F": 18.9984, "Na": 22.9898,
     "Mg": 24.305, "Al": 26.9815, "Si": 28.0855, "P": 30.9738, "S": 32.065, "Cl": 35.453, "K": 39.0983, "Ca": 40.078,

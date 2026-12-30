@@ -6,6 +6,8 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- `MODEL_LIMITATIONS.md` items 12 (d), 13 and 18 (b) (held items H-24, H-22, H-17): state the decided policy for the undeclared transition stop, how to choose `latent_heat_check_tolerance_rel` and which atomic-mass table is used, with what remains unevaluated (documentation only; AUTO-20261231-15, ROADMAP 11, 5, 7, 8).
+- Energy mode: the description strings of the atomic-mass table in the run output (and the matching README sentence and comments) now say that H, C, N, O, Al and Cl were compared with the cea 3.3.4 API values and not with the masses inside the CEA equilibrium calculation; comments on `element_tolerance` cite contract 164 §11 H-04. No key, numerical value, check or exception changes (AUTO-20261231-15).
 - Energy mode: when `isothermal_compressibility_1_Pa` or `volumetric_expansion_1_K` is given, the summary's `energy_model.burn_surface_interpretation` describes the inflow `mdot_burn*u_s(T, p)`. When both are omitted the text is unchanged; no numerical value changes (AUTO-20261231-02, ROADMAP 6).
 - `MODEL_LIMITATIONS.md` item 2 (H-14): the report 1035 values for the gas accumulation in the convergent section and for the heat storage in its wall (assumed inputs, computed outside the product); item 17 (b): line-number references replaced by function references (documentation only; AUTO-20261230-60, ROADMAP 11, 10).
 - Tests: the stop at an undeclared phase transition met in the initial evaluation at t = 0 has the evaluation time `t = 0 s` once, with the species names and the pressure (synthetic provider, no CEA; no product code change); MODEL_LIMITATIONS item 12 (d) updated (AUTO-20261230-59, ROADMAP 5, 11).

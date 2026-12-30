@@ -93,7 +93,8 @@ HELD_ITEMS_ADOPTED = (
     "contract 164 section 2b-4.1)",
     "H-07 (quasi-steady burn surface: no storage term for ignition and tail-off)",
     "H-14 (adiabatic nozzle: Cd scales the mass flow only)",
-    "H-17 (the atomic-mass table is not audited against the atomic masses of CEA)")
+    "H-17 (atomic-mass table: H, C, N, O, Al, Cl compared with the cea 3.3.4 API values, only Al differs; no comparison with "
+    "the masses inside the CEA equilibrium calculation)")
 SCOPE = ("energy mode is verified on synthetic fixtures only; the number of cases qualified with a real propellant is 0, and "
          "no result is compared with measured data or with the legacy model")
 

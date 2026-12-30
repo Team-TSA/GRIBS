@@ -4,8 +4,8 @@ The values below are RECORDED values of what the code returns (CEA 3.3.4 bundled
 judge the cause of the differences or which side is correct.  No behaviour is changed.
 
 Path of the GRIBS table to a molar mass / R_eff (file:line at the time of writing):
-  src/gribs/energy/elements.py:20  ATOMIC_MASS_KG_PER_KMOL  (IUPAC conventional digits; the docstring at elements.py:9 states "NOT audited
-      against the atomic masses CEA uses internally (held item H-17)"; wiring.py:133 repeats it in the energy-run record)
+  src/gribs/energy/elements.py:20  ATOMIC_MASS_KG_PER_KMOL  (IUPAC conventional digits; the docstring at elements.py:9-11 states there is no
+      comparison with the masses inside the CEA equilibrium calculation (H-17); the energy-run record in wiring.py says the same)
   -> elements.py:47  reactant_element_rows: mass of each element = ATOMIC_MASS * atoms, normalised per reactant
   -> elements.py:59  element_mass_fractions: the mixture element mass fractions
   -> src/gribs/energy/cea_tp.py:157-158  CEATPProvider takes these as the element inventory (it only checks B_e against them, :195-206)

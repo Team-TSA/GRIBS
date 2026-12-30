@@ -6,8 +6,8 @@ positive inventory, (ii) that non-negative weights reproduce the element invento
 rejected, contract 2b-4.7), and (iii) that the element fractions equal those of the main-propellant products within the
 configured element_tolerance.  The state then follows from T_fill_0, the fill pressure and the composition.
 
-The tolerance is an argument (the configured energy_model.initial_fill.element_tolerance, held item H-04): nothing here
-defaults it.  numpy is used (energy path only).
+The tolerance is an argument (the configured energy_model.initial_fill.element_tolerance; contract 164 section 11 H-04 sets
+1e-6 and the configuration has no default): nothing here defaults it.  numpy is used (energy path only).
 """
 import math
 from dataclasses import dataclass

@@ -28,7 +28,7 @@ CONDENSED_PHASES = ("solid", "liquid")
 class InitialFill:
     temperature_K: float            # T_fill,0 of the initial charge at t = 0
     composition: str                # one of INITIAL_FILL_COMPOSITIONS
-    element_tolerance: float        # tolerance of the t = 0 element check (held H-04; no default)
+    element_tolerance: float        # tolerance of the t = 0 element check (contract 164 §11 H-04: 1e-6; no default)
 
 
 @dataclass(frozen=True)
