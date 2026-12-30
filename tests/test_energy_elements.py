@@ -133,15 +133,15 @@ def test_f6_the_rows_make_an_element_basis_that_accepts_the_fill_of_the_mixture(
 
 
 # ---- H-17 (AUTO-20261130-08): origin of the atomic mass table and the paths it enters --------------------------------
-# Where the table is: src/gribs/energy/elements.py:20-24 (ATOMIC_MASS_KG_PER_KMOL, 24 elements); the comment at line 19 and
+# Where the table is: src/gribs/energy/elements.py, ATOMIC_MASS_KG_PER_KMOL (24 elements); the comment above the table and
 # the module docstring say "IUPAC standard atomic weights as conventionally tabulated" and that there is no comparison with the
 # atomic masses read directly from inside the CEA equilibrium calculation (H-17).  The code does not name an edition or a year
 # of the IUPAC table; which edition is used cannot be read from the code (the values H 1.00794, C 12.0107, N 14.0067, O 15.9994
 # are the digits of the 2005-2007 era tables, but the file states no edition).  Which table GRIBS uses is decided in contract
 # 164 section 11 H-17, not here.
 # Where the table enters (grep over src/gribs, the only users of ATOMIC_MASS_KG_PER_KMOL are in elements.py):
-#   check_formulas (elements.py:41, symbol membership), reactant_element_rows (elements.py:53, mass fraction of each element
-#   in a reactant), element_mass_fractions (elements.py:76, via reactant_element_rows).  Callers: energy/config_parse.py:19
+#   check_formulas (in elements.py, symbol membership), reactant_element_rows (in elements.py, mass fraction of each element
+#   in a reactant), element_mass_fractions (in elements.py, via reactant_element_rows).  Callers: energy/config_parse.py:19
 #   (check_formulas), energy/wiring.py:29 (element_mass_fractions, reactant_element_rows).
 # The table does NOT enter any molar mass or R_eff: the chamber R is R_UNIVERSAL / M with M given (energy/wiring.py:79,
 # R_UNIVERSAL = 8314.51 J/(kmol K) at src/gribs/constants.py:72) or taken from CEA (EqSolution.M).  No function of src/gribs
