@@ -29,6 +29,7 @@ from gribs.energy.config_model import CondensedData, CondensedPhaseSpec, PhaseTr
 from gribs.energy.exceptions import LatentHeatMismatchError, NoRootOutsidePlateauError, StateRecoveryError
 from gribs.energy.provider import EquilibriumProvider, TPState
 from gribs.energy.state import RecoveredState
+from gribs.errors import GribsError
 
 #: Universal gas constant [J/(kmol K)] (the value of gribs.constants.R_UNIVERSAL; a test compares them).
 _RU = 8314.51
@@ -158,9 +159,22 @@ class _Solver:
                     f"E_cv = {self.E:.10g} J is out of the searched range")
             a, delta = b, delta * 1.5
 
+    def _d_relative(self) -> float:
+        """The default relative half width of the two sides of a jump in T."""
+        return max(1.0e-9, 10.0 * self.rec.root_tolerance)
+
+    def _side_text(self, T: float) -> str:
+        """The condensed species (mass fraction > 0) and the pressure at T, for the message of an undeclared jump."""
+        try:
+            p, st = self.pressure(T)
+        except GribsError:                                          # must not hide the stop that is being reported
+            return "not available"
+        species = ", ".join(sorted(k for k, y in st.condensed_mass_fraction.items() if y > 0.0)) or "none"
+        return f"condensed species {species}, p = {p:.10g} Pa"
+
     def plateau_bounds(self, transition: PhaseTransitionSpec, d_relative: Optional[float] = None) -> PlateauBounds:
         Tm = transition.melting_temperature_K
-        d = (max(1.0e-9, 10.0 * self.rec.root_tolerance) if d_relative is None else d_relative) * Tm
+        d = (self._d_relative() if d_relative is None else d_relative) * Tm
         p_minus, s_minus = self.pressure(Tm - d)
         p_plus, s_plus = self.pressure(Tm + d)
         return PlateauBounds(self.M * s_minus.u_J_per_kg, self.M * s_plus.u_J_per_kg, p_minus, p_plus, s_minus, s_plus)
@@ -203,9 +217,12 @@ class _Solver:
         for tr in self.cond.transitions:
             if abs(tr.melting_temperature_K - T) <= 1.0e-6 * tr.melting_temperature_K:
                 return self.on_plateau(tr)
+        # brentq locates T within xtol + rtol T, rtol = max(root_tolerance, 1e-14): below d T, so T (1 -+ d) straddle the jump
+        d = self._d_relative()
+        below, above = self._side_text(T * (1.0 - d)), self._side_text(T * (1.0 + d))
         raise NoRootOutsidePlateauError(
             f"the energy residual jumps at T = {T:.10g} K, where no phase transition is declared (a transition needs "
-            f"T_m and the data of both phases in energy_model.condensed)")
+            f"T_m and the data of both phases in energy_model.condensed); below the jump: {below}; above the jump: {above}")
 
 
 def plateau_bounds(V_free: float, B_e: Mapping[str, float], transition: PhaseTransitionSpec,

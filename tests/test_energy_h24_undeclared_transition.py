@@ -1,29 +1,22 @@
 """H-24 (ROADMAP item 5): what the user is shown when the energy recovery stops at a phase transition that is not declared.
 
-Pins the CURRENT behaviour only (nothing is changed by this file).  Synthetic provider, no CEA.
+Synthetic provider, no CEA.
 
-Where it stops: gribs/energy/recovery.py, _Solver.solve_from, the raise after the loop over `self.cond.transitions`
-(recovery.py:206-208): the energy residual jumps at the root T and no declared transition has T_m within 1e-6 relative of T.
-The exception type is NoRootOutsidePlateauError (a StateRecoveryError, a GribsError; exceptions.py:10).  The message is
+Where it stops: gribs/energy/recovery.py, _Solver.solve_from, the raise after the loop over `self.cond.transitions`: the energy
+residual jumps at the root T and no declared transition has T_m within 1e-6 relative of T.
+The exception type is NoRootOutsidePlateauError (a StateRecoveryError, a GribsError).  The message is
     "the energy residual jumps at T = <T:.10g> K, where no phase transition is declared (a transition needs T_m and the data of
-     both phases in energy_model.condensed)".
-Contents of the message today:
-  - exception type: NoRootOutsidePlateauError                                     (pinned below)
-  - T of the stop (.10g, K): included                                             (pinned below)
-  - species name: not included                                                    (pinned below, test_h24_b2)
-  - p: not included                                                               (pinned below, test_h24_b2)
-  - time t: not included (the recovery has no time argument; gribs/simulation/energy_integrator.py
-    does not wrap the exception)                                                  (pinned below, test_h24_b2)
-The command line (EnergyOutcome.write_and_report, energy_postprocess.py:167) prints
-"Simulation failed: NoRootOutsidePlateauError: <message>" to stderr and returns EXIT_CODE_SIMULATION = 4  (pinned below).
-The absences are recorded values of today's behaviour, not a requirement; adding them later is a decision of the people and
-would change test_h24_b2 and the full-text assert of test_h24_c.
+     both phases in energy_model.condensed); below the jump: <side>; above the jump: <side>"
+with <side> = "condensed species <names | none>, p = <p:.10g> Pa" at T (1 -+ d), or "not available" when that evaluation raises a
+GribsError.  gribs/simulation/energy_integrator.py (_EnergyModel.terms with a t) appends "; evaluation time t = <t:.10g> s".
+The command line (EnergyOutcome.write_and_report) prints "Simulation failed: NoRootOutsidePlateauError: <message>" to stderr and
+returns EXIT_CODE_SIMULATION = 4.
 
-Tests h24_d..h24_f (a record of the present behaviour, not a requirement): the same stop reached through run_model_energy with
-the synthetic provider of test_energy_plateau_integration.py (T_m = 2000 K) and a phase table of the solid only (the configuration
-check passes it); nothing is chained to it.  A phase table with the solid and the liquid of one species and no transition does not
-reach the recovery: energy_validation.py raises ConfigurationError (exit code 2) with the species names in the message and no
-T, t or p.  The declared configuration burns out (the control).
+Tests h24_d..h24_f: the same stop reached through run_model_energy with the synthetic provider of
+test_energy_plateau_integration.py (T_m = 2000 K) and a phase table of the solid only (the configuration check passes it).  A
+phase table with the solid and the liquid of one species and no transition does not reach the recovery: energy_validation.py
+raises ConfigurationError (exit code 2) with the species names in the message and no T, t or p.  The declared configuration burns
+out (the control).
 """
 import copy
 import dataclasses
@@ -57,6 +50,7 @@ NO_TRANSITION = CondensedData("neglected", (SOLID, LIQUID), ())
 RECOVERY = RecoverySettings(phase_fraction_tolerance=1.0e-6, root_tolerance=1.0e-10, plateau_edge_tolerance=1.0e-6)
 YG, MG, CV_G, U_G0 = 0.6, 28.0, 900.0, -3.0e6
 V_FREE = M * (YG / MG) * RU * T_JUMP / 3.0e6
+SIDES = re.compile(r"; below the jump: condensed species (.+?), p = (\S+) Pa; above the jump: condensed species (.+?), p = (\S+) Pa")
 
 
 def _h(phase, T):
@@ -74,17 +68,50 @@ class Melting:
         return TPState(u_J_per_kg=u, n_gas_per_kg=YG / MG, Yg=YG, condensed_mass_fraction={phase.species: yc})
 
 
+class Recording(Melting):
+    """Melting that keeps every T it is asked for."""
+
+    def __init__(self):
+        object.__setattr__(self, "seen", [])
+
+    def tp(self, T, p, B_e):
+        self.seen.append(T)
+        return super().tp(T, p, B_e)
+
+
+class FailingAt(Melting):
+    """Melting that raises a GribsError subclass at exactly the given temperatures."""
+
+    def __init__(self, temperatures):
+        object.__setattr__(self, "temperatures", tuple(temperatures))
+
+    def tp(self, T, p, B_e):
+        if T in self.temperatures:
+            raise StateRecoveryError("synthetic failure")
+        return super().tp(T, p, B_e)
+
+
 def _centre_energy():
     from gribs.energy import recovery
     s = recovery._Solver(0.0, V_FREE, B_E, Melting(), NO_TRANSITION, RECOVERY)
     return 0.5 * (s.residual(T_JUMP * (1 - 1e-6)) + s.residual(T_JUMP * (1 + 1e-6)))
 
 
-def _stop():
+def _stop(provider=None):
     with pytest.raises(NoRootOutsidePlateauError) as info:
-        recover_state(_centre_energy(), V_FREE, B_E, Melting(), NO_TRANSITION, RECOVERY,
+        recover_state(_centre_energy(), V_FREE, B_E, Melting() if provider is None else provider, NO_TRANSITION, RECOVERY,
                       T_search_K=(300.0, 6000.0), starts_K=(600.0, 1500.0, 3500.0, 5000.0))
     return info.value
+
+
+def _side_temperatures():
+    """The two temperatures of the message evaluations: the last two distinct T the provider is asked for."""
+    provider = Recording()
+    _stop(provider)
+    distinct = list(dict.fromkeys(reversed(provider.seen)))
+    above, below = distinct[0], distinct[1]
+    assert below < T_JUMP < above
+    return below, above
 
 
 @pytest.mark.fast
@@ -105,14 +132,28 @@ def test_h24_b_the_message_names_the_undeclared_state_and_contains_T():
 
 
 @pytest.mark.fast
-def test_h24_b2_the_message_does_not_contain_species_name_p_or_time():
+def test_h24_b2_the_message_contains_the_species_and_p_of_both_sides_and_no_time():
     msg = str(_stop())
-    for name in ("OX(s)", "OX(L)", "OX"):
-        assert name not in msg
-    assert not re.search(r"\bp\s*=", msg) and "Pa" not in msg
-    assert not re.search(r"\bt\s*=", msg) and " s" not in msg.replace(" simulation", "")
-    # the only number in the message is T
-    assert len(re.findall(r"\d+\.?\d*", msg)) == 1
+    m = SIDES.search(msg)
+    assert m is not None
+    assert (m.group(1), m.group(3)) == ("OX(s)", "OX(L)")
+    for value in (m.group(2), m.group(4)):                                    # p = M n R_u T / V_free = 3.0e6 Pa at T_JUMP
+        assert float(value) == pytest.approx(3.0e6, rel=1e-6)
+    assert float(m.group(2)) < float(m.group(4))
+    assert "evaluation time" not in msg
+
+
+@pytest.mark.fast
+def test_h24_b3_a_side_whose_evaluation_fails_is_not_available_and_the_stop_is_kept():
+    below, above = _side_temperatures()
+    for temperatures, expected in (((below,), ("not available", "condensed species OX(L)")),
+                                   ((above,), ("condensed species OX(s)", "not available")),
+                                   ((below, above), ("not available", "not available"))):
+        exc = _stop(FailingAt(temperatures))
+        assert type(exc) is NoRootOutsidePlateauError
+        assert exc.__cause__ is None and exc.__context__ is None
+        low, high = str(exc).split("; below the jump: ")[1].split("; above the jump: ")
+        assert low.startswith(expected[0]) and high.startswith(expected[1])
 
 
 @pytest.mark.fast
@@ -163,11 +204,17 @@ def test_h24_e_a_solid_and_a_liquid_of_one_species_without_the_transition_stop_a
 
 
 @pytest.mark.integration
-def test_h24_f_an_undeclared_plateau_stops_run_model_energy_with_T_only_in_the_message():
+def test_h24_f_an_undeclared_plateau_stops_run_model_energy_with_species_p_and_time_in_the_message():
     with pytest.raises(NoRootOutsidePlateauError) as info:
         _run([SOLID_ONLY])
     error = info.value
-    assert str(error) == MESSAGE_2000                                         # contained: T = 2000 K
-    for absent in ("OX", "t = ", "time", " p = ", "Pa", "p ="):               # not contained: species, time, p
-        assert absent not in str(error), absent
-    assert error.__cause__ is None and error.__context__ is None
+    assert type(error) is NoRootOutsidePlateauError
+    message = str(error)
+    assert message.startswith(MESSAGE_2000 + "; below the jump: ")
+    m = SIDES.search(message)
+    assert m is not None and (m.group(1), m.group(3)) == ("OX(s)", "OX(L)")
+    time = re.search(r"; evaluation time t = (\S+) s$", message)
+    assert time is not None and float(time.group(1)) > 0.0
+    cause = error.__cause__                                                   # the stop of the recovery, without the time
+    assert type(cause) is NoRootOutsidePlateauError
+    assert message == f"{cause}; evaluation time t = {time.group(1)} s"

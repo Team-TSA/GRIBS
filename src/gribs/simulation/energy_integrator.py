@@ -47,7 +47,7 @@ from gribs.energy.initial import initial_state_from_fill
 from gribs.energy.ledger import closure_residuals
 from gribs.energy.nozzle_from_state import _choke_threshold_pressure
 from gribs.energy.numerical_path import NumericalPath, NumericalPathSettings
-from gribs.energy.exceptions import StateRecoveryError
+from gribs.energy.exceptions import NoRootOutsidePlateauError, StateRecoveryError
 from gribs.energy.recovery import latent_heat_check, recover_state
 from gribs.energy.state import RecoveredState
 from gribs.energy.wiring import EnergyRunInputs, build_energy_inputs
@@ -111,7 +111,13 @@ class _EnergyModel:
         Rt = max(float(y[IRT]), 1.0e-9)
         At = math.pi * Rt * Rt
         Ri, Lp, Ab, V_free = geometry(x, c)
-        rec = self.recover(M, E_cv, V_free)
+        try:
+            rec = self.recover(M, E_cv, V_free)
+        except NoRootOutsidePlateauError as exc:
+            if t is None:
+                raise
+            # t: where the integrator evaluated the right-hand side or an event, not necessarily an accepted step
+            raise NoRootOutsidePlateauError(f"{exc}; evaluation time t = {t:.10g} s") from exc
         p, T = rec.p_Pa, rec.T_K
         if burning and Ab > 0.0:
             r = gribs.propellant.burning.burn_rate(p, c, Ab, Ri)
