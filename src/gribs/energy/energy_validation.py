@@ -136,5 +136,12 @@ def validate_energy_mode(c) -> None:
         raise ConfigurationError(
             f"energy_model.initial_fill.composition: {e.initial_fill.composition!r} is not supported; the initial fill "
             f"is limited to {list(INITIAL_FILL_COMPOSITIONS)}.")
+    solid = e.burn_surface.solid_enthalpy
+    given = [name for name in ("isothermal_compressibility_1_Pa", "volumetric_expansion_1_K")
+             if getattr(solid, name) is not None]
+    if given and solid.reference_pressure_Pa is None:
+        raise ConfigurationError(
+            f"energy_model.burn_surface.solid_enthalpy: reference_pressure_Pa is missing; it is required with "
+            f"{' and '.join(given)} (the pressure of reference_J_kg and of the solid density).")
     _check_phase_transitions(e.condensed)
     _check_phase_data(e.condensed)

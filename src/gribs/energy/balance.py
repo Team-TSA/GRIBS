@@ -11,6 +11,7 @@ grain (T_grain_inf), not added separately.  Quasi-steady only: there is no stora
 Standard library and gribs.energy.config_model only.  Nothing imports this module yet.
 """
 import math
+import sys
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -136,3 +137,29 @@ def h_s_at_pressure(h_s_ref: float, p: float, p_ref: float, rho_s: float) -> flo
         if not (math.isfinite(value) and value > 0.0):
             raise ValueError(f"{name} must be positive and finite, got {value!r}")
     return h_s_ref + (p - p_ref) / rho_s
+
+
+def u_s_compressible(h_s_ref: float, T: float, p: float, p_ref: float, rho_ref: float,
+                     kappa_T: float, alpha_V: float) -> float:
+    """u_s(T, p) [J/kg] of a compressible, thermally expanding solid with constant kappa_T and alpha_V (report 928 section 5).
+
+    From dh/dp|_T = v (1 - alpha_V T) with v = v_ref exp(-kappa_T dp), dp = p - p_ref (either sign), v_ref = 1/rho_ref:
+      A = (1 - exp(-kappa_T dp))/kappa_T   (A = dp for kappa_T = 0)
+      h_s(T, p) = h_s(T, p_ref) + (1 - alpha_V T) v_ref A
+      u_s(T, p) = h_s(T, p) - p v_ref exp(-kappa_T dp)
+    h_s_ref is h_s(T, p_ref) and rho_ref is rho_s(T, p_ref).  The burn-surface inflow is mdot*u_s(T, p).  This is not form
+    "a" with h_s(T, p): there p*A_b*r = p*mdot/rho_ref, not p*mdot/rho_s(T, p).  The work of compressing the solid and the
+    heat leaving the solid (W_c and Q_s of report 928) are terms separate from this inflow and are not included."""
+    for name, value in (("h_s_ref", h_s_ref), ("p", p), ("alpha_V", alpha_V)):
+        _finite(name, value)
+    for name, value in (("T", T), ("p_ref", p_ref), ("rho_ref", rho_ref)):
+        if not (math.isfinite(value) and value > 0.0):
+            raise ValueError(f"{name} must be positive and finite, got {value!r}")
+    if not (math.isfinite(kappa_T) and kappa_T >= 0.0):
+        raise ValueError(f"kappa_T must be finite and not negative, got {kappa_T!r}")
+    dp = p - p_ref
+    x = kappa_T * dp
+    # below the smallest normal number x has lost digits (and is 0 for kappa_T = 0): A = dp there
+    A = dp if abs(x) < sys.float_info.min else -math.expm1(-x) / kappa_T
+    v_ref = 1.0 / rho_ref
+    return h_s_ref + (1.0 - alpha_V * T) * v_ref * A - p * v_ref * math.exp(-x)

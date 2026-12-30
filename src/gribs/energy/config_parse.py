@@ -1,6 +1,6 @@
 """Parser of the optional energy_model section (A-6 stage 2, C3). Reads a JSON object; every key is required (no
-defaults) except propellant_formulas (C9), burn_surface.solid_enthalpy.reference_pressure_Pa and numerical_path_separation
-(optional), and unknown keys are rejected, with the messages of the other sections (ConfigurationError).
+defaults) except propellant_formulas (C9), burn_surface.solid_enthalpy.reference_pressure_Pa,
+.isothermal_compressibility_1_Pa and .volumetric_expansion_1_K, and numerical_path_separation (optional), and unknown keys are rejected, with the messages of the other sections (ConfigurationError).
 
 Imported lazily by gribs.config.loader.configuration_from_document, only when the section is present.
 """
@@ -24,7 +24,8 @@ _KEYS = ("initial_fill", "wall", "burn_surface", "condensed", "recovery", "prope
 _FILL_KEYS = ("temperature_K", "composition", "element_tolerance")
 _WALL_KEYS = ("adiabatic", "heat_rate_W")
 _SURFACE_KEYS = ("form", "grain_far_temperature_K", "solid_enthalpy")
-_SOLID_H_KEYS = ("reference_J_kg", "reference_temperature_K", "cp_J_kgK", "reference_pressure_Pa")
+_SOLID_H_KEYS = ("reference_J_kg", "reference_temperature_K", "cp_J_kgK", "reference_pressure_Pa",
+                 "isothermal_compressibility_1_Pa", "volumetric_expansion_1_K")
 _CONDENSED_KEYS = ("volume", "phases", "transitions", "latent_heat_check_tolerance_rel")
 _PHASE_KEYS = ("species", "phase", "density_kg_m3", "cp_J_kgK", "enthalpy_reference_J_kg", "reference_temperature_K")
 _TRANSITION_KEYS = ("solid_species", "liquid_species", "melting_temperature_K")
@@ -101,7 +102,11 @@ def parse_energy_model(node: Any, path: str = "energy_model") -> EnergyModeSetti
             cp_J_kgK=float(_number(solid, "cp_J_kgK", f"{path}.burn_surface.solid_enthalpy",
                                    exclusive_minimum=0.0)),
             reference_pressure_Pa=_optional_number(solid, "reference_pressure_Pa",
-                                                   f"{path}.burn_surface.solid_enthalpy", exclusive_minimum=0.0)))
+                                                   f"{path}.burn_surface.solid_enthalpy", exclusive_minimum=0.0),
+            isothermal_compressibility_1_Pa=_optional_number(solid, "isothermal_compressibility_1_Pa",
+                                                             f"{path}.burn_surface.solid_enthalpy", minimum=0.0),
+            volumetric_expansion_1_K=_optional_number(solid, "volumetric_expansion_1_K",
+                                                      f"{path}.burn_surface.solid_enthalpy")))
 
     cond = _section(root, "condensed", path)
     _reject_unknown(cond, _CONDENSED_KEYS, f"{path}.condensed")

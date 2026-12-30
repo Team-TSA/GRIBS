@@ -301,8 +301,9 @@ def _run_energy_case(loaded) -> EnergyOutcome:
                     + list(run.get("warnings", [])),
     }
     settings = asdict(cfg.energy)
-    if cfg.energy.burn_surface.solid_enthalpy.reference_pressure_Pa is None:   # an omitted optional key stays out of the output
-        del settings["burn_surface"]["solid_enthalpy"]["reference_pressure_Pa"]
+    for key in ("reference_pressure_Pa", "isothermal_compressibility_1_Pa", "volumetric_expansion_1_K"):
+        if getattr(cfg.energy.burn_surface.solid_enthalpy, key) is None:   # an omitted optional key stays out of the output
+            del settings["burn_surface"]["solid_enthalpy"][key]
     if cfg.energy.numerical_path_separation is None:
         del settings["numerical_path_separation"]
     energy_model = {

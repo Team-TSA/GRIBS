@@ -46,6 +46,11 @@ class SolidEnthalpy:
     #: incompressible solid h_s(p) = h_s(reference pressure) + (p - reference pressure)/rho_s.
     #: When omitted, h_s is treated as a constant that does not depend on pressure (the previous calculation).
     reference_pressure_Pa: Optional[float] = None
+    #: Isothermal compressibility kappa_T [1/Pa, >= 0] and volumetric thermal expansion coefficient alpha_V [1/K] of the
+    #: solid, constants (both optional; if only one is given, the other is 0).  Either one needs reference_pressure_Pa; the
+    #: burn-surface inflow is then mdot*u_s(T, p) (balance.u_s_compressible).
+    isothermal_compressibility_1_Pa: Optional[float] = None
+    volumetric_expansion_1_K: Optional[float] = None
 
 
 @dataclass(frozen=True)
