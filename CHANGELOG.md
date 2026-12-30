@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- `MODEL_LIMITATIONS.md` items 2 (H-05, H-11) and 3 (H-08): state the decided upper bound M_port ≤ 0.151 for the reduction to `U_cv`, the range in which the zero condensed volume approximation has measured differences, and the upstream wall erosion terms as left out of the chamber balance by a declared range of the model, together with the points still open (documentation only; AUTO-20261231-24, ROADMAP 11, 10).
 - `MODEL_LIMITATIONS.md` items 2 (H-07, H-14) and 8 (H-09): state the decided steady-state agreement tolerance and the states it applies to, the two intervals outside the declared range for the missing solid storage term, and the adiabatic nozzle as a chosen model premise not confirmed for a real motor (documentation only; AUTO-20261231-19, ROADMAP 11, 10).
 - `MODEL_LIMITATIONS.md` items 4, 13 (a) and 18 (b) and two test comments: references to `elements.py` by line number replaced by file and function names (documentation only; AUTO-20261231-19, ROADMAP 11).
 - `MODEL_LIMITATIONS.md` items 12 (d), 13 and 18 (b) (held items H-24, H-22, H-17): state the decided policy for the undeclared transition stop, how to choose `latent_heat_check_tolerance_rel` and which atomic-mass table is used, with what remains unevaluated (documentation only; AUTO-20261231-15, ROADMAP 11, 5, 7, 8).
