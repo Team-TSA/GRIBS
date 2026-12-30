@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import math
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -111,13 +112,9 @@ class _EnergyModel:
         Rt = max(float(y[IRT]), 1.0e-9)
         At = math.pi * Rt * Rt
         Ri, Lp, Ab, V_free = geometry(x, c)
-        try:
+        # t: where the integrator evaluated the right-hand side or an event, not necessarily an accepted step
+        with _evaluation_time(t):
             rec = self.recover(M, E_cv, V_free)
-        except NoRootOutsidePlateauError as exc:
-            if t is None:
-                raise
-            # t: where the integrator evaluated the right-hand side or an event, not necessarily an accepted step
-            raise NoRootOutsidePlateauError(f"{exc}; evaluation time t = {t:.10g} s") from exc
         p, T = rec.p_Pa, rec.T_K
         if burning and Ab > 0.0:
             r = gribs.propellant.burning.burn_rate(p, c, Ab, Ri)
@@ -155,6 +152,17 @@ class _EnergyModel:
             return k["choke_margin_numeric"]
         eps = self.Ae / k["At"]
         return k["p"] - _choke_threshold_pressure(self.c.p_a, eps, k["gamma_s"])
+
+
+@contextmanager
+def _evaluation_time(t):
+    """Appends the time t [s] to the message of a NoRootOutsidePlateauError raised inside; t None leaves the stop as it is."""
+    try:
+        yield
+    except NoRootOutsidePlateauError as exc:
+        if t is None:
+            raise
+        raise NoRootOutsidePlateauError(f"{exc}; evaluation time t = {t:.10g} s") from exc
 
 
 def _finite_or_none(v: float):
@@ -231,7 +239,8 @@ def run_model_energy(c: Config, inputs: Optional[EnergyRunInputs] = None, *, wal
     M0, E0 = start.mass_kg, start.E_cv
     latent_records = latent_heat_check(M0, V_free0, model.B_e(M0), inputs.provider, e.condensed, e.recovery)   # once, at t = 0
     y0 = np.array([M0, E0, 0.0, c.R_t0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-    init_regime = model.terms(y0, False)["nz"]["regime"]
+    with _evaluation_time(0.0):     # t is not passed to terms: the record of the numerical path keeps its first_time_s
+        init_regime = model.terms(y0, False)["nz"]["regime"]
     if c.unchoked_policy == "stop" and init_regime != "choked":
         raise ValueError("Initial state is not choked: policy 'stop' has nothing to integrate.")
     atol = np.array([1.0e-12, 1.0e-3, c.atol_x, 1.0e-14, 1.0e-12, 1.0e-9, 1.0e-12, 1.0e-3, 1.0e-3, 1.0e-3])
@@ -295,7 +304,8 @@ def closure_history(run: dict) -> list:
             y = sol.y[:, j]
             M = float(y[IM])
             _Ri, _Lp, _Ab, V_free = geometry(min(max(float(y[IX]), 0.0), model.xw), model.c)
-            rec = model.recover(M, float(y[IE]), V_free)
+            with _evaluation_time(float(sol.t[j])):
+                rec = model.recover(M, float(y[IE]), V_free)
             out.append(closure_residuals(
                 M=M, M0=run["M0"], m_gen=float(y[IMG]), m_out=float(y[IMO]), B_e=model.B_e(M), E_cv=float(y[IE]),
                 E0=run["E0"], Q_cum=float(y[IQ]), W_burn_cum=float(y[IWB]), H_out_cum=float(y[IHO]),

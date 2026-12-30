@@ -223,7 +223,8 @@ def _history_and_closure(run: dict) -> Dict[str, np.ndarray]:
         for j in range(start, sol.t.size):
             y = sol.y[:, j]
             M, E = float(y[ei.IM]), float(y[ei.IE])
-            k = model.terms(y, burning)
+            with ei._evaluation_time(float(sol.t[j])):   # t is not passed to terms (it would reach the numerical path record)
+                k = model.terms(y, burning)
             rec, V_free = k["rec"], k["V_free"]
             seen.update(sp for sp, yj in rec.condensed_mass_fraction.items() if yj > 0.0)
             v_c, v_g = rec.V_condensed_diagnostic_m3, rec.V_gas_m3

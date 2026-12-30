@@ -10,7 +10,7 @@ import ast
 import functools
 import json
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -20,14 +20,16 @@ import gribs.config
 import gribs.config.loader
 import gribs.simulation.energy_integrator as ei
 import gribs.simulation.integrator
+import test_energy_h24_undeclared_transition as H24
 from gribs.config import Config, geometry
 from gribs.energy.balance import ABSOLUTE_ENTHALPY_BASIS
 from gribs.energy.config_model import EnergyModeSettings
 from gribs.energy.energy_validation import IGNITER_REJECTED_CODE
-from gribs.energy.exceptions import StateRecoveryError
+from gribs.energy.exceptions import NoRootOutsidePlateauError, StateRecoveryError
 from gribs.energy.ledger import ClosureError, ClosureResiduals, check_closure, closure_residuals
 from gribs.energy.provider import TPState
 from gribs.errors import ConfigurationError
+from gribs.simulation.energy_postprocess import _history_and_closure
 
 ROOT = Path(__file__).resolve().parents[1]
 G1 = json.loads((ROOT / "cases" / "golden" / "g1_reference_constant.json").read_text(encoding="utf-8"))
@@ -294,3 +296,30 @@ def test_e16_a_run_needs_valid_inputs_a_gamma_above_one_from_the_state_and_a_dec
     with pytest.raises(ValueError, match="energy_model"):
         ei.run_model_energy(legacy, inputs())
     assert base_run()["provenance"]["gamma_s_min"] == base_run()["provenance"]["gamma_s_max"] == 1.2   # recorded in the provenance
+
+
+# ---- H-24: the time in the message of the undeclared transition stop on the output row paths ------------------------------------
+
+
+@pytest.fixture(scope="module")
+def undeclared_run():
+    """The solution of the declared plateau run with a model that has no transition: recovering a node on the plateau stops."""
+    run = H24._run(None)
+    declared = run["model"]
+    energy = replace(declared.e, condensed=replace(declared.e.condensed, transitions=()))
+    undeclared = type("ConfigWithoutTransition", (Config,), {"energy": energy})(**asdict(declared.c))
+    return dict(run, model=ei._EnergyModel(undeclared, declared.inputs))
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("rows", [ei.closure_history, _history_and_closure], ids=["closure_history", "postprocess"])
+def test_h24_the_stop_on_an_output_row_path_has_the_node_time_once(undeclared_run, rows):
+    with pytest.raises(NoRootOutsidePlateauError) as info:
+        rows(dict(undeclared_run))
+    error = info.value
+    assert type(error) is NoRootOutsidePlateauError
+    message = str(error)
+    assert message.count("evaluation time") == 1
+    cause = error.__cause__
+    assert type(cause) is NoRootOutsidePlateauError
+    assert message in [f"{cause}; evaluation time t = {t:.10g} s" for t in undeclared_run["sol_burn"].t]
