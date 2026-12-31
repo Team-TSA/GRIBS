@@ -3,8 +3,9 @@
 gribs.cli.main and gribs.api._run call run_energy_case right after the configuration is read and validated, with the same
 text (a lazy import, only for a configuration that has an energy_model section).  run_energy_case does the whole computation
 and writes nothing: it returns an EnergyOutcome.  The command line writes the files with EnergyOutcome.write_and_report; the API
-builds a Result from the same fields.  gribs.simulation.postprocess and gribs.simulation.integrator.run_model are not used: an
-energy run does not go through the legacy thermochemistry table, the legacy sampling, the legacy summary or the legacy figure.
+builds a Result from the same fields.  gribs.simulation.integrator.run_model is not used: an energy run does not go through
+the legacy thermochemistry table, the legacy sampling, the legacy summary or the legacy figure.  From
+gribs.simulation.postprocess only append_separation_point_subsonic_warning is used, on the rows that the closed form evaluated.
 
 SCOPE: energy mode is verified on SYNTHETIC fixtures only (an analytic reference_constant provider, ideal-gas or synthetic
 providers, and one smoke run with the CEA provider of a golden propellant that checks completion, gamma_s > 1 and the closure
@@ -35,6 +36,7 @@ import gribs.simulation.energy_integrator as ei
 from gribs.constants import PROGRAM_NAME, PROGRAM_VERSION, SCHEMA_VERSION
 from gribs.energy.ledger import closure_residuals
 from gribs.errors import ConfigurationError, GribsError, ThermochemistryError
+from gribs.simulation.postprocess import append_separation_point_subsonic_warning
 
 #: The pass criterion of the closure residuals of an energy run: |R| / scale of each of R_M, R_B, R_E, R_V (a choice of this
 #: commit, recorded in the summary; the residuals are accumulated with the same right-hand side, so they sit near 1e-13).
@@ -220,9 +222,11 @@ def history_csv_text(history: Dict[str, Any]) -> str:
 
 
 def _history_and_closure(run: dict) -> Dict[str, np.ndarray]:
-    """The history table.  Side effect: run["condensed_species_seen"] is set (the species of the alpha diagnostic)."""
+    """The history table.  Side effects: run["condensed_species_seen"] is set (the species of the alpha diagnostic) and
+    run["closed_form_rows"] (the nozzle values of the rows that the closed form evaluated; not part of the table)."""
     model = run["model"]
     rows = []
+    closed: Dict[str, list] = {name: [] for name in ("t", "phase", "p0", "At", "gamma", "regime", "pe")}
     seen: set = set()            # condensed species with a positive mass fraction at some node (for the alpha diagnostic)
     for burning, sol in ((True, run["sol_burn"]), (False, run["sol_blow"])):
         if sol is None:
@@ -234,6 +238,11 @@ def _history_and_closure(run: dict) -> Dict[str, np.ndarray]:
             with ei._evaluation_time(float(sol.t[j])):   # t is not passed to terms (it would reach the numerical path record)
                 k = model.terms(y, burning)
             rec, V_free = k["rec"], k["V_free"]
+            if k["choke_margin_numeric"] is None:        # closed form (NumericalPath.nozzle returns no margin for it)
+                for name, value in (("t", float(sol.t[j])), ("phase", "burn" if burning else "blowdown"), ("p0", k["p"]),
+                                    ("At", k["At"]), ("gamma", k["gamma_s"]), ("regime", k["nz"]["regime"]),
+                                    ("pe", k["nz"]["pe"])):
+                    closed[name].append(value)
             seen.update(sp for sp, yj in rec.condensed_mass_fraction.items() if yj > 0.0)
             v_c, v_g = rec.V_condensed_diagnostic_m3, rec.V_gas_m3
             alpha = v_c / (v_g + v_c)
@@ -245,6 +254,7 @@ def _history_and_closure(run: dict) -> Dict[str, np.ndarray]:
                          float(y[ei.IIMP]), float(y[ei.IWB]), float(y[ei.IHO]), float(y[ei.IQ]), r.R_M, r.R_B, r.R_E, r.R_V,
                          r.R_M_normalised, r.R_B_normalised, r.R_E_normalised, r.R_V_normalised, alpha))
     run["condensed_species_seen"] = sorted(seen)
+    run["closed_form_rows"] = closed
     table = np.array(rows, dtype=float)
     return {name: table[:, i] for i, name in enumerate(HISTORY_COLUMNS)}
 
@@ -308,6 +318,7 @@ def _run_energy_case(loaded) -> EnergyOutcome:
                                              "context": {"max_normalised": maxima, "tolerance": CLOSURE_TOLERANCE}}])
                     + list(run.get("warnings", [])),
     }
+    append_separation_point_subsonic_warning(results, run["closed_form_rows"], cfg, run["model"].Ae)
     settings = asdict(cfg.energy)
     for key in ("reference_pressure_Pa", "isothermal_compressibility_1_Pa", "volumetric_expansion_1_K"):
         if getattr(cfg.energy.burn_surface.solid_enthalpy, key) is None:   # an omitted optional key stays out of the output

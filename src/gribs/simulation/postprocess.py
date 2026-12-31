@@ -1444,10 +1444,11 @@ def append_separation_point_subsonic_warning(summary: dict, h: dict, c: Config, 
     gamma the value of that row's nozzle calculation (h["gamma"]).  A row of the history is counted when
     c.use_separation is true, Ae/At > 1, the regime is "separated", or "choked" with a full-flow exit pressure
     below r p_a (the separated branch was not taken), and r p_a >= p*.  At most one warning is added.  No computed
-    value, run verdict or exit code changes.  Energy-mode runs do not go through summarize(), so they never get
-    this warning (neither for numerical-path nor for closed-form rows).  A history without the columns "regime"
-    and "pe" (sample() always writes them) has no branch to classify and gets no warning; without "gamma", it is
-    taken from gas_props(p0), as in nozzle_transition_diagnostics.
+    value, run verdict or exit code changes.  Energy-mode runs do not go through summarize(); run_energy_case
+    (gribs.simulation.energy_postprocess) calls this function with the closed-form rows only, so numerical-path
+    rows are not counted.  A history without the columns "regime" and "pe" (sample() always writes them) has no
+    branch to classify and gets no warning; without "gamma", it is taken from gas_props(p0), as in
+    nozzle_transition_diagnostics.
     """
     if not c.use_separation or "regime" not in h or "pe" not in h:
         return
