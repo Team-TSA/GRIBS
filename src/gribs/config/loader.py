@@ -458,7 +458,8 @@ _SOLVER_KEYS = ("method", "relative_tolerance", "pressure_absolute_tolerance_Pa"
                 "maximum_burning_step_s", "unchoked_policy", "blowdown")
 _BLOWDOWN_KEYS = ("enabled", "time_limit_s", "maximum_step_s")
 _OUTPUT_KEYS = ("directory", "figure_filename", "history_filename",
-                "summary_text_filename", "summary_json_filename")
+                "summary_text_filename", "summary_json_filename",
+                "equilibrium_pressure_diagnostic")
 
 
 def _resolve_from_script(value: str) -> Path:
@@ -825,6 +826,14 @@ def configuration_from_document(doc: dict) -> Configuration:
             ("jump", "shock"),
             required=False,
             default="jump",
+        )),
+        equilibrium_pressure_diagnostic=str(_choice(
+            out,
+            "equilibrium_pressure_diagnostic",
+            "output",
+            ("off", "sampled"),
+            required=False,
+            default="off",
         )),
         use_separation=bool(
             _boolean(sep, "enabled", "nozzle.flow_separation")

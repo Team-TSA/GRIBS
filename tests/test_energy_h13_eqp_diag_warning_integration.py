@@ -1,7 +1,7 @@
 """H-13 (plan B) follow-up: W_EQUILIBRIUM_PRESSURE_DIAGNOSTIC_INCOMPLETE through the run pipeline on golden g2.
 
-The JSON loader has no key for equilibrium_pressure_diagnostic, so gribs.api.run_simulation cannot turn the sampled
-diagnostic on from a file.  This test runs the same calls as gribs.api._run (load, validate, initialize_thermochemistry,
+The JSON key output.equilibrium_pressure_diagnostic is tested in test_config_equilibrium_pressure_diagnostic.py.
+This test runs the same calls as gribs.api._run (load, validate, initialize_thermochemistry,
 run_model, sample, summarize) on the configuration of cases/golden/g2_single_phase_cea.json with the field set to
 'sampled' on an in-memory copy (copy.copy).  The golden file is not written; the output directory is tmp_path.
 The assertion is the correspondence: one warning when n_missing > 0 or fewer than 2 finite points, else none; no value of

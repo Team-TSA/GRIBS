@@ -177,6 +177,8 @@ Field names include SI units where applicable. Edit the JSON configuration rathe
 
 `thermochemistry.outside_range_policy` (required) selects how chamber properties are treated outside the tabulated pressure range `thermochemistry.pressure_range`: `"clamp"` holds them at the nearest table limit, and `"extrapolate"` extrapolates the table. The supplied configurations use `"clamp"`. In the Python source this setting is the `Config` field `property_policy`; that name is not a JSON key, and a configuration that contains it is rejected as an unknown key.
 
+The optional key `output.equilibrium_pressure_diagnostic` accepts `"off"` (the value used when the key is omitted) or `"sampled"`, which computes the quasi-steady equilibrium pressure at up to 200 points of the burning phase. Energy mode rejects values other than `"off"`.
+
 The current configuration schema is:
 
 ```json
