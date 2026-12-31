@@ -44,6 +44,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Documentation
 
+- `README.md` Known limitations: add an entry for the warning `W_SEPARATION_POINT_SUBSONIC` (when it is added, that no computed value, run verdict or exit code changes, that the effect on the thrust has not been evaluated, and that energy-mode runs do not get it), with a reference to `MODEL_LIMITATIONS.md` item 7 (documentation only; AUTO-20270101-17, ROADMAP 11, 9).
 - `MODEL_LIMITATIONS.md` item 7 (H-27): describe the warning `W_SEPARATION_POINT_SUBSONIC` for rows outside `r × p_a < p*`, and add the report 1092 values (assumed inputs) on what the conservation laws give for the closure `pressure_ratio` (documentation only; AUTO-20270101-14, ROADMAP 11, 9).
 - `MODEL_LIMITATIONS.md` items 7 and 11: state the premises of the closed-form separated thrust (the closure `p_s = r × p_a`, a wall pressure of p_a downstream of the separation point, no check of `r × p_a < p*`) and the change of thrust when the premises are varied, with assumed-input values of report 1089 (documentation only; AUTO-20270101-06, ROADMAP 11, 9).
 - `MODEL_LIMITATIONS.md` legacy equilibrium-pressure diagnostic entry (H-13): state that the setting is recorded in `resolved_configuration` (and in `original_configuration` when the input writes the key) with no field for it in `results`, and that the p_eq values are in the time history and the figure drawn from it, not in `summary.json` or the CSV (documentation only; AUTO-20270101-03, ROADMAP 11).
