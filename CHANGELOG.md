@@ -6,6 +6,8 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- `MODEL_LIMITATIONS.md` items 5, 6, 8 and 15 (H-25, H-06, H-10): state the decisions on the numerical nozzle flow on a phase-transition plateau and the range passed through the CEA provider, on the source of the burn-surface inflow properties and the linear `h_s` form, and on the conditions of a target case (0 cases listed), together with the points still open (documentation only; AUTO-20261231-35, ROADMAP 11, 1, 10).
+- Energy mode: the module description of `src/gribs/energy/state.py` now cites the decided upper bound M_port ≤ 0.151 for the reduction to `U_cv` (contract 164 §11 H-05) instead of calling H-05 not decided; no code changes (AUTO-20261231-35).
 - `MODEL_LIMITATIONS.md` items 2 (H-05, H-11) and 3 (H-08): state the decided upper bound M_port ≤ 0.151 for the reduction to `U_cv`, the range in which the zero condensed volume approximation has measured differences, and the upstream wall erosion terms as left out of the chamber balance by a declared range of the model, together with the points still open (documentation only; AUTO-20261231-24, ROADMAP 11, 10).
 - `MODEL_LIMITATIONS.md` items 2 (H-07, H-14) and 8 (H-09): state the decided steady-state agreement tolerance and the states it applies to, the two intervals outside the declared range for the missing solid storage term, and the adiabatic nozzle as a chosen model premise not confirmed for a real motor (documentation only; AUTO-20261231-19, ROADMAP 11, 10).
 - `MODEL_LIMITATIONS.md` items 4, 13 (a) and 18 (b) and two test comments: references to `elements.py` by line number replaced by file and function names (documentation only; AUTO-20261231-19, ROADMAP 11).

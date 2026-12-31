@@ -2,9 +2,9 @@
 
 The general form is (E_cv, B_e): the total energy of the contents [J] and the inventory of each element [kg-element]
 (the mass of the contents is the sum of B_e).  E_cv is treated as the internal energy of contents at rest (the kinetic
-energy of the contents is not modelled), so the implemented state is equivalent to U_cv: this departs from the model
-definition (contract 164 section 2b-4.1), which allows the reduction to U_cv only when an upper bound of M_port is stated
-(held item H-05, not decided).
+energy of the contents is not modelled), so the implemented state is equivalent to U_cv.  Contract 164 section 2b-4.1
+allows that reduction only with a stated upper bound of M_port; section 11 H-05 states M_port <= 0.151 (a quasi-steady
+estimate that does not cover the transient just after ignition; AUTO-20261231-20).
 RecoveredState (C5) is what the state recovery returns for such a state.
 """
 import math
