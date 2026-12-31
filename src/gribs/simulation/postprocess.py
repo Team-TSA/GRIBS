@@ -1252,6 +1252,7 @@ def summarize(res: dict, h: dict, c: Config,
         event_times=dict(res["t_events"]),
     )
     append_throat_exceeds_exit_area_warning(s, res, h, c)
+    append_separation_point_subsonic_warning(s, h, c, Ae)
     append_model_applicability_warnings(s)
     append_thermal_efficiency_warning(s, c, backend)
     append_external_cea_database_warning(s, backend)
@@ -1429,6 +1430,61 @@ def append_throat_exceeds_exit_area_warning(summary: dict, res: dict, h: dict, c
             "exit_area_throat_radius_m": gribs.nozzle.exit_area_throat_radius(c.R_t0, c.eps_nozzle),
             "final_throat_radius_m": float(Rt[-1]),
             "final_throat_to_exit_area_ratio": float((Rt[-1] / c.R_t0) ** 2 / c.eps_nozzle),
+        },
+    })
+
+
+W_SEPARATION_POINT_SUBSONIC = "W_SEPARATION_POINT_SUBSONIC"
+
+
+def append_separation_point_subsonic_warning(summary: dict, h: dict, c: Config, Ae: float) -> None:
+    """Warn when the separation criterion holds but the separation point is not in the supersonic part.
+
+    The closed-form separated thrust assumes r p_a < p*, with r = c.sep_ratio, p* = p0 critical_ratio(gamma) and
+    gamma the value of that row's nozzle calculation (h["gamma"]).  A row of the history is counted when
+    c.use_separation is true, Ae/At > 1, the regime is "separated", or "choked" with a full-flow exit pressure
+    below r p_a (the separated branch was not taken), and r p_a >= p*.  At most one warning is added.  No computed
+    value, run verdict or exit code changes.  Energy-mode runs do not go through summarize(), so they never get
+    this warning (neither for numerical-path nor for closed-form rows).  A history without the columns "regime"
+    and "pe" (sample() always writes them) has no branch to classify and gets no warning; without "gamma", it is
+    taken from gas_props(p0), as in nozzle_transition_diagnostics.
+    """
+    if not c.use_separation or "regime" not in h or "pe" not in h:
+        return
+    warnings = summary.setdefault("warnings", [])
+    if any(isinstance(w, dict) and w.get("code") == W_SEPARATION_POINT_SUBSONIC for w in warnings):
+        return
+    p_sep = c.sep_ratio * c.p_a
+    p0 = np.asarray(h["p0"], dtype=float)
+    At = np.asarray(h["At"], dtype=float)
+    pe = np.asarray(h["pe"], dtype=float)
+    regime = np.asarray(h["regime"], dtype=object)
+    gamma = h["gamma"] if "gamma" in h else [gribs.thermo.gas_props(float(p), c)[2] for p in p0]
+    p_star = p0 * np.array([gribs.nozzle.critical_ratio(float(g)) for g in gamma])
+    separated = regime == "separated"                  # pe of such a row is p_sep, not the full-flow value
+    full_flow = (regime == "choked") & (pe < p_sep)    # pe of such a row is the full-flow value
+    rows = np.flatnonzero((Ae / At > 1.0) & (separated | full_flow) & (p_sep >= p_star))
+    if rows.size == 0:
+        return
+    k = int(rows[0])
+    warnings.append({
+        "code": W_SEPARATION_POINT_SUBSONIC,
+        "severity": "warning",
+        "message": (
+            "The flow-separation criterion holds, but the separation pressure sep_ratio*p_a is not below the "
+            "critical throat pressure p*, so the separation point would be subsonic. This is outside the range "
+            "of the derivation of the separated-thrust expression (supersonic separation point). The computed "
+            "values are unchanged."
+        ),
+        "context": {
+            "rows": int(rows.size),
+            "rows_separated": int(np.count_nonzero(separated[rows])),
+            "first_time_s": float(h["t"][k]),
+            "first_phase": str(h["phase"][k]),
+            "sep_ratio": c.sep_ratio,
+            "ambient_pressure_Pa": c.p_a,
+            "first_p0_Pa": float(p0[k]),
+            "first_critical_pressure_Pa": float(p_star[k]),
         },
     })
 

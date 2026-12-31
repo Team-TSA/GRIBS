@@ -383,6 +383,8 @@ from gribs.simulation.postprocess import (  # noqa: E402, F401
     THROAT_EXCEEDS_EXIT_EVENT,
     throat_exceeds_exit_area_time,
     append_throat_exceeds_exit_area_warning,
+    W_SEPARATION_POINT_SUBSONIC,
+    append_separation_point_subsonic_warning,
     W_NON_NOMINAL_TERMINATION,
     W_SUBSONIC_BURNING,
     W_PROPERTY_TABLE_EXTRAPOLATED,

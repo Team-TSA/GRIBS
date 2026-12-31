@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Added
 
+- Run warning `W_SEPARATION_POINT_SUBSONIC`: added once when the history has rows where the closed-form separation criterion holds and `sep_ratio*p_a >= p*` (the separation point would be subsonic, outside the range of the derivation of the separated thrust; contract 164 §11 H-27). No computed value, run verdict or exit code changes. Energy-mode runs do not get this warning (AUTO-20270101-13, ROADMAP 9, 3).
 - Configuration: optional key `output.equilibrium_pressure_diagnostic` (`"off"` or `"sampled"`, default `"off"`; H-13, contract 164 §11). The `Config` field already existed; when the key is omitted, calculations and outputs are unchanged, and energy mode still rejects values other than `off` (AUTO-20261231-44, ROADMAP 4, 11).
 - `MODEL_LIMITATIONS.md` items 5, 6, 8 and 15 (H-25, H-06, H-10): state the decisions on the numerical nozzle flow on a phase-transition plateau and the range passed through the CEA provider, on the source of the burn-surface inflow properties and the linear `h_s` form, and on the conditions of a target case (0 cases listed), together with the points still open (documentation only; AUTO-20261231-35, ROADMAP 11, 1, 10).
 - Energy mode: the module description of `src/gribs/energy/state.py` now cites the decided upper bound M_port ≤ 0.151 for the reduction to `U_cv` (contract 164 §11 H-05) instead of calling H-05 not decided; no code changes (AUTO-20261231-35).
