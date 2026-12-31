@@ -150,7 +150,7 @@ def _energy_rows(p0, *, margin=None, ratio=0.7, enabled=True, regime="choked", p
     rec = SimpleNamespace(condensed_mass_fraction={}, V_condensed_diagnostic_m3=0.0, V_gas_m3=1.0e-3)
     k = dict(rec=rec, V_free=1.0e-3, p=p0, T=3000.0, gamma_s=GAMMA, x=0.0, r=0.0, At=AT, mdot_burn=0.0, mdot_out=0.0,
              nz={"F": 0.0, "regime": regime, "pe": pe}, choke_margin_numeric=margin)
-    model = SimpleNamespace(terms=lambda y, burning: k, B_e=lambda M: {"H": 0.0},Ae=4.0 * AT)
+    model = SimpleNamespace(terms=lambda y, burning: k, B_e=lambda M: {"H": 0.0}, Ae=4.0 * AT)
 
     def sol(times):
         y = np.zeros((32, len(times)))
@@ -217,3 +217,42 @@ def test_energy_run_warns_once_and_keeps_verdict_and_exit_code(tmp_path):
 @pytest.mark.parametrize("kwargs", [{"ratio": 0.4}, {"enabled": False}])
 def test_energy_run_inside_the_condition_does_not_warn(tmp_path, kwargs):
     assert not _found(_energy_run(tmp_path, **kwargs).results)
+
+
+# --- closed-form nozzle: separation point next to the throat ---------------------------------------------------------
+
+P0_T, AT_T, R_GAS, T0 = 1.0e6, 1.0e-4, 330.0, 3000.0
+NEAR_THROAT = [(1.10, 2.0, 0.7), (1.4, 16.0, 0.8), (GAMMA, 4.0, 0.7)]
+
+
+def _flow(g, eps, ratio, p_a):
+    c = SimpleNamespace(use_separation=True, sep_ratio=ratio, p_a=p_a, Cd=1.0, eta_thrust=1.0)
+    Me_sub = gribs.nozzle.mach_from_area(eps, g, supersonic=False)
+    p_thr = p_a * (1.0 + 0.5 * (g - 1.0) * Me_sub ** 2) ** (g / (g - 1.0))
+    split = gribs.nozzle.NozzleTwoPhaseModel(gribs.nozzle.TWO_PHASE_SINGLE_LEGACY)
+    return gribs.nozzle._nozzle_flow(P0_T, AT_T, eps * AT_T, c, split, 1.0, 0.0, R_GAS, T0, g, eps,
+                                     math.sqrt(g / (R_GAS * T0)), p_thr)
+
+
+@pytest.mark.parametrize("g, eps, ratio", NEAR_THROAT)
+def test_separation_point_next_to_the_throat_stays_separated(g, eps, ratio):
+    x = gribs.nozzle.critical_ratio(g)
+    rounded = 0
+    for j in range(-500, 501):
+        p_a = P0_T * (x / ratio) * (1.0 + j * 1.0e-10)
+        M_sep = math.sqrt(2.0 / (g - 1.0) * ((P0_T / (ratio * p_a)) ** ((g - 1.0) / g) - 1.0))
+        rounded += gribs.nozzle.area_mach(M_sep, g) <= 1.0
+        nz = _flow(g, eps, ratio, p_a)
+        assert nz["regime"] == "separated", j
+        # thrust of the flow that leaves the wall at the throat
+        F_B = P0_T * AT_T * (x * (1.0 + g) - p_a / P0_T)
+        assert abs(nz["F"] - F_B) / (P0_T * AT_T) <= 1.0e-6, j
+    assert rounded >= 1  # the computed eps_sep <= 1 case is really passed through
+
+
+def test_separation_point_away_from_the_throat():
+    g, eps, ratio = GAMMA, 4.0, 0.4
+    Me = gribs.nozzle.mach_from_area(eps, g, supersonic=True)
+    pe = P0_T * (1.0 + 0.5 * (g - 1.0) * Me * Me) ** (-g / (g - 1.0))
+    nz = _flow(g, eps, ratio, 1.5 * pe / ratio)
+    assert nz["regime"] == "separated" and nz["A_eff"] > AT_T

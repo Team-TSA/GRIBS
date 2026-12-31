@@ -162,8 +162,9 @@ def _nozzle_flow(p0: float, At: float, Ae: float, c: Config, split_model, Yg: fl
             arg = (p0 / p_sep) ** ((g - 1.0) / g) - 1.0
             if arg > 0.0:
                 M_sep = math.sqrt(2.0 / (g - 1.0) * arg)
-                eps_sep = area_mach(M_sep, g)
-                if 1.0 < eps_sep < eps:
+                # A/At >= 1 analytically; a computed value below 1 is round-off next to the throat (M_sep ~ 1).
+                eps_sep = max(area_mach(M_sep, g), 1.0)
+                if eps_sep < eps:
                     Te_s = T0 / (1.0 + 0.5 * (g - 1.0) * M_sep ** 2)
                     A_eff = eps_sep * At
                     pe_eff = p_sep

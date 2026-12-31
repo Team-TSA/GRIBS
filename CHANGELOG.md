@@ -4,6 +4,10 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Closed-form nozzle flow: when the separation point lies very close to the throat, the computed `A_sep/A_t` could round to 1 or less and the result fell back to the attached-flow values (regime `choked`, with a jump in thrust). It is now taken as 1 and the separation expressions are used. Values change only in this state; report 1101 measured it within a relative distance of about 4e-8 in `p_a/p0` from the boundary `sep_ratio*p_a = p*` (AUTO-20270101-23, ROADMAP 3, 9).
+
 ### Added
 
 - Energy mode: the run warning `W_SEPARATION_POINT_SUBSONIC` of the entry below is also added (once) when rows evaluated by the closed-form nozzle flow meet its criterion (`p*` from the chamber pressure and `gamma_s` of the row). Rows evaluated by the numerical nozzle flow are not counted. Computed values, history columns, run verdict and exit code do not change; the effect on the thrust has not been evaluated (AUTO-20270101-19, ROADMAP 3, 9, 11).
