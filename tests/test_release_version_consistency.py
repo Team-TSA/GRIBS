@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Recorded values at v0.8.0-alpha: PROGRAM_VERSION "0.8.0-alpha", pyproject.toml "0.8.0a0", CITATION.cff "0.8.0-alpha".
+# Recorded values at v0.9.0-alpha: PROGRAM_VERSION "0.9.0-alpha", pyproject.toml "0.9.0a0", CITATION.cff "0.9.0-alpha".
 
 
 def _program_version():
@@ -53,4 +53,4 @@ def test_citation_version_is_program_version():
 
 
 def test_recorded_values_at_current_release():
-    assert (_program_version(), _pyproject_version(), _citation_version()) == ("0.8.0-alpha", "0.8.0a0", "0.8.0-alpha")
+    assert (_program_version(), _pyproject_version(), _citation_version()) == ("0.9.0-alpha", "0.9.0a0", "0.9.0-alpha")

@@ -23,7 +23,7 @@ GRIBS is a JSON-configured transient internal-ballistics simulator for solid roc
 
 ## What changed in v0.7.0-alpha
 
-v0.7.0-alpha is the first release after v0.6.2-alpha. The program version is 0.7.0-alpha and the program file was renamed from `GRIBS_v0.6.2-alpha.py` (the old name is not kept, so scripts that call it must be updated); in v0.8.0-alpha it is `GRIBS_v0.8.0-alpha.py`. The configuration schema is unchanged at `0.5.0-alpha`. The program code has been moved from the single file into the Python package `gribs` under `src/gribs/`; the program file remains the command line and imports the package from the `src/` directory next to it. The split itself did not change command-line options, exit codes, outputs or numerical results; the items of P5, A-9 and the energy mode change some outputs where `CHANGELOG.md` says so (see "Breaking" there). A Python interface (`gribs.run_simulation`, `gribs.Result`, `gribs.__version__`) is added; see [Python API](#python-api) and [Repository files](#repository-files). The G0 decision for the release commit is stated in the release notes; see [Validation status](#validation-status).
+v0.7.0-alpha is the first release after v0.6.2-alpha. The program version is 0.7.0-alpha and the program file was renamed from `GRIBS_v0.6.2-alpha.py` (the old name is not kept, so scripts that call it must be updated); in v0.9.0-alpha it is `GRIBS_v0.9.0-alpha.py`. The configuration schema is unchanged at `0.5.0-alpha`. The program code has been moved from the single file into the Python package `gribs` under `src/gribs/`; the program file remains the command line and imports the package from the `src/` directory next to it. The split itself did not change command-line options, exit codes, outputs or numerical results; the items of P5, A-9 and the energy mode change some outputs where `CHANGELOG.md` says so (see "Breaking" there). A Python interface (`gribs.run_simulation`, `gribs.Result`, `gribs.__version__`) is added; see [Python API](#python-api) and [Repository files](#repository-files). The G0 decision for the release commit is stated in the release notes; see [Validation status](#validation-status).
 
 **Energy mode (experimental, opt-in).** A configuration with an `energy_model` section is run with a chamber energy balance. Without that section nothing changes. "Experimental" means: the mode is opt-in; its keys, outputs and behaviour may change in a later release without notice; it is verified on synthetic fixtures only; the number of cases qualified with a real propellant is 0; and its effect on results for a real propellant has not been evaluated. See [Energy mode](#energy-mode-opt-in-synthetic-fixtures-only) and `MODEL_LIMITATIONS.md`.
 
@@ -77,7 +77,7 @@ The update from the supplied v0.4.2-alpha implementation to v0.4.3-alpha changes
 
 ```text
 GRIBS/
-├── GRIBS_v0.8.0-alpha.py   program file and command line (imports the package below)
+├── GRIBS_v0.9.0-alpha.py   program file and command line (imports the package below)
 ├── src/gribs/             the GRIBS package (the program code)
 ├── pyproject.toml         package metadata (version, see Python API)
 ├── gribs_config.json
@@ -129,12 +129,12 @@ python -c "import numpy, scipy, matplotlib, cea; print(cea.__version__)"
 
 ## Quick start
 
-Run from a copy of the repository: `GRIBS_v0.8.0-alpha.py` needs the directory `src/gribs/` next to it (it adds `src/` to the Python import path), so copying the program file alone is not enough. Place `gribs_config.json` in the same directory, or select another file with `--config`.
+Run from a copy of the repository: `GRIBS_v0.9.0-alpha.py` needs the directory `src/gribs/` next to it (it adds `src/` to the Python import path), so copying the program file alone is not enough. Place `gribs_config.json` in the same directory, or select another file with `--config`.
 
 Validate the configuration without initializing CEA:
 
 ```bash
-python GRIBS_v0.8.0-alpha.py --config gribs_config.json --validate-config
+python GRIBS_v0.9.0-alpha.py --config gribs_config.json --validate-config
 ```
 
 For an `energy_model` configuration, `--validate-config` checks the configuration file only (its keys and values and the rules applied when it is loaded). The energy-mode checks made when the run starts, including the presence of `propellant_formulas`, the explicit `reference_constant` values, the construction of the thermochemistry backend and the element check and the latent-heat check at t = 0, are not made, so a valid result does not guarantee that the run starts.
@@ -142,19 +142,19 @@ For an `energy_model` configuration, `--validate-config` checks the configuratio
 Run the numerical self-tests:
 
 ```bash
-python GRIBS_v0.8.0-alpha.py --config gribs_config.json --selftest
+python GRIBS_v0.9.0-alpha.py --config gribs_config.json --selftest
 ```
 
 Run the simulation:
 
 ```bash
-python GRIBS_v0.8.0-alpha.py --config gribs_config.json
+python GRIBS_v0.9.0-alpha.py --config gribs_config.json
 ```
 
 Display the program version:
 
 ```bash
-python GRIBS_v0.8.0-alpha.py --version
+python GRIBS_v0.9.0-alpha.py --version
 ```
 
 The default configuration path is resolved relative to the Python file. This allows the program to be started with the Visual Studio Code Run command even when the terminal working directory differs from the source directory.
@@ -403,7 +403,7 @@ See `verification/cli/CLI_BACKEND_OVERRIDE_ADR.md`.
 Example thermochemistry-table export:
 
 ```bash
-python GRIBS_v0.8.0-alpha.py \
+python GRIBS_v0.9.0-alpha.py \
   --config gribs_config.json \
   --dump-thermo thermo_table.json
 ```
@@ -414,7 +414,7 @@ Added in v0.7.0-alpha. The package `gribs` (`src/gribs/`) has three public names
 
 - `gribs.run_simulation(config_path, *, backend_override=None)` runs one configuration file and returns a `gribs.Result`. `backend_override` has the meaning of `--backend`. It calls the same functions in the same order as the command line.
 - `gribs.Result` is a frozen dataclass with the `summary.json` sections `program`, `configuration_source`, `configuration_migration`, `original_configuration`, `resolved_configuration`, `derived_inputs`, `two_phase_model`, `thermochemistry` and `summary` (the `results` section), plus `history` (the arrays `time_history.csv` is written from), `integration_budget` and `run_passed` (the verdict for which the command line exits with a nonzero code when it is false). The properties `warnings` and `program_version` read `summary["warnings"]` and `program["version"]`.
-- `gribs.__version__` is the program version (`0.8.0-alpha`). The version `0.8.0a0` in `pyproject.toml` is the PEP 440 form of the release version; it is not reported anywhere.
+- `gribs.__version__` is the program version (`0.9.0-alpha`). The version `0.9.0a0` in `pyproject.toml` is the PEP 440 form of the release version; it is not reported anywhere.
 
 ```python
 import gribs   # with src/ on the import path, for example: PYTHONPATH=src python example.py

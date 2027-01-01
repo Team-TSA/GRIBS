@@ -4,6 +4,10 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Program version raised from 0.8.0-alpha to 0.9.0-alpha (`pyproject.toml` 0.9.0a0, `CITATION.cff` 0.9.0-alpha, date-released 2027-01-01). The program file is renamed from `GRIBS_v0.8.0-alpha.py` to `GRIBS_v0.9.0-alpha.py`; the old file name is not kept, so scripts that call it must be updated. The configuration schema is unchanged (AUTO-20270101-34, ROADMAP 12).
+
 ### Fixed
 
 - Numerical nozzle flow with `energy_model.numerical_path_separation: true`: when `p_sep` lies just below the throat pressure and the computed `A_sep/A_t` is from 1 − 1e-6 to 1, it is now taken as 1 (`A_sep = A_t`) and the separation expressions are used instead of the attached values. Computed values change only with the option `true` and a ratio in this range; a smaller ratio, and `p_sep` at or above the throat pressure, keep the attached values and the warning. The tests use synthetic providers; the effect on a run is not evaluated (AUTO-20270101-30, ROADMAP 3, 11).
