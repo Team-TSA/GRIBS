@@ -6,6 +6,7 @@ All notable changes to GRIBS are documented in this file.
 
 ### Fixed
 
+- Numerical nozzle flow with `energy_model.numerical_path_separation: true`: when `p_sep` lies just below the throat pressure and the computed `A_sep/A_t` is from 1 − 1e-6 to 1, it is now taken as 1 (`A_sep = A_t`) and the separation expressions are used instead of the attached values. Computed values change only with the option `true` and a ratio in this range; a smaller ratio, and `p_sep` at or above the throat pressure, keep the attached values and the warning. The tests use synthetic providers; the effect on a run is not evaluated (AUTO-20270101-30, ROADMAP 3, 11).
 - Closed-form nozzle flow: when the separation point lies very close to the throat, the computed `A_sep/A_t` could round to 1 or less and the result fell back to the attached-flow values (regime `choked`, with a jump in thrust). It is now taken as 1 and the separation expressions are used. Values change only in this state; report 1101 measured it within a relative distance of about 4e-8 in `p_a/p0` from the boundary `sep_ratio*p_a = p*` (AUTO-20270101-23, ROADMAP 3, 9).
 
 ### Added

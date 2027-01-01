@@ -39,6 +39,11 @@ _POLISH_ACCEPT_REL = 1.0e-12
 _EPS_ONE = 1.0e-12
 #: Relative slack above p_0 for a requested pressure (rounding).
 _P0_SLACK = 1.0e-12
+#: separated_exit takes a computed A_sep / A_t in [1 - this, 1] as 1.  G* is a maximum of G, so on the branch of that maximum
+#: A_sep / A_t = G* / G(p_sep) >= 1 for p_sep < p_t; a computed value just below 1 comes from rounding, from the error of the root
+#: search of the throat or from evaluating the two sides of a corner of G at offset temperatures.  With several maxima of G, G(p_sep)
+#: can really exceed G*, so the slack is bounded and a smaller ratio gives no value.  The number is a choice (contract 164 s.11 H-27).
+_SEP_AREA_RATIO_SLACK = 1.0e-6
 
 
 class _Failed(Exception):
@@ -393,7 +398,9 @@ def separated_exit(exp: Expansion, throat: Throat, ex: ExitState, *, eps: float,
     product).
 
     ex is the result of exit_state for the same exp, throat, eps, p_a and A_t (the caller's responsibility).  Returns None (no
-    separation) unless all hold: ex is "choked_supersonic", eps > 1, p_e < p_sep < p_t and 1 < A_sep / A_t < eps.
+    separation) unless all hold: ex is "choked_supersonic", eps > 1, p_e < p_sep < p_t, and A_sep / A_t = G* / G(p_sep) is finite,
+    at least 1 - _SEP_AREA_RATIO_SLACK and below eps.  A computed ratio in [1 - _SEP_AREA_RATIO_SLACK, 1] is taken as 1
+    (A_sep = A_t in the formulae above).
 
     By default the energy run does NOT call this function (its thrust is the one at A_e, decision 113, K-H25-41 (c)); it does when
     energy_model.numerical_path_separation is true (gribs.energy.numerical_path)."""
@@ -409,8 +416,11 @@ def separated_exit(exp: Expansion, throat: Throat, ex: ExitState, *, eps: float,
         return SeparatedExit("state_error", p_sep, message=f"{st.status}: {st.message}")
     mdot_i = throat.G_star * A_t
     A_sep = mdot_i / st.G
-    if not 1.0 < A_sep / A_t < eps:
+    ratio = A_sep / A_t
+    if not (math.isfinite(ratio) and 1.0 - _SEP_AREA_RATIO_SLACK <= ratio < eps):
         return None
+    if ratio <= 1.0:
+        A_sep = A_t
     F_sep = eta * Cd * mdot_i * st.u_m_per_s + (p_sep - p_a) * A_sep
     return SeparatedExit("separated", p_sep, A_sep, st.u_m_per_s, F_sep, st)
 
