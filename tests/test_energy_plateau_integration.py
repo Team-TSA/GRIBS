@@ -112,16 +112,20 @@ def samples(c, run, sol, burning):
                                 E0=run["E0"], Q_cum=float(y[ei.IQ]), W_burn_cum=float(y[ei.IWB]), H_out_cum=float(y[ei.IHO]),
                                 V_gas=rec.V_gas_m3, V_free=V)
         out.append(dict(t=t, M=M, T=rec.T_K, p=rec.p_Pa, phi=rec.phi, on_plateau=rec.on_plateau, V=V, mdot_burn=k["mdot_burn"],
-                        mdot_out=k["mdot_out"], closure=max(abs(res.R_M_normalised), abs(res.R_B_normalised),
+                        rho_s=c.rho_p, mdot_out=k["mdot_out"], closure=max(abs(res.R_M_normalised), abs(res.R_B_normalised),
                                                            abs(res.R_E_normalised), abs(res.R_V_normalised))))
     return out
 
 
 def phi_rate(s):
-    """d phi / dt on the plateau, written from the synthetic data: M Yc L phi' = mdot_burn (h_s - u_m(phi)) - mdot_out p V / M
-    (T = T_m, so E = M u_m(phi); dE/dt = mdot_burn h_s - mdot_out (u + p V / M); dM/dt = mdot_burn - mdot_out)."""
+    """d phi / dt on the plateau, written from the synthetic data:
+    M Yc L phi' = mdot_burn (h_s - p / rho_s - u_m(phi)) - mdot_out p V / M
+    (T = T_m, so E = M u_m(phi); dE/dt = mdot_burn h_s - p A_b r - mdot_out (u + p V / M); dM/dt = mdot_burn - mdot_out;
+    rho_s A_b r = mdot_burn, so p A_b r = mdot_burn p / rho_s: the pressure work of the receding burn surface, form (a) of
+    contract 164 section 2b-4.3).  rho_s is the density of the solid propellant of the configuration."""
     u_m = YG * (U_G0 + CV_G * (T_M - 300.0)) + YC * (h_solid(T_M) + s["phi"] * LATENT)
-    return (s["mdot_burn"] * (H_SURFACE - u_m) - s["mdot_out"] * s["p"] * s["V"] / s["M"]) / (s["M"] * YC * LATENT)
+    return (s["mdot_burn"] * (H_SURFACE - s["p"] / s["rho_s"] - u_m)
+            - s["mdot_out"] * s["p"] * s["V"] / s["M"]) / (s["M"] * YC * LATENT)
 
 
 def plateau_report(rows, upward):
