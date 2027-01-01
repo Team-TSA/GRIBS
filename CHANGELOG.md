@@ -4,6 +4,10 @@ All notable changes to GRIBS are documented in this file.
 
 ## [Unreleased]
 
+## [v0.9.0-alpha] - 2027-01-01
+
+Pre-release. The program file is `GRIBS_v0.9.0-alpha.py`, the package version in `pyproject.toml` is `0.9.0a0`, and the configuration schema is unchanged: `SCHEMA_VERSION` stays `0.5.0-alpha`. Status: alpha research software (physical validity not established; G4a not passed; G4b and G5 not complete; no case of the energy mode has been qualified with a real propellant).
+
 ### Changed
 
 - Program version raised from 0.8.0-alpha to 0.9.0-alpha (`pyproject.toml` 0.9.0a0, `CITATION.cff` 0.9.0-alpha, date-released 2027-01-01). The program file is renamed from `GRIBS_v0.8.0-alpha.py` to `GRIBS_v0.9.0-alpha.py`; the old file name is not kept, so scripts that call it must be updated. The configuration schema is unchanged (AUTO-20270101-34, ROADMAP 12).
