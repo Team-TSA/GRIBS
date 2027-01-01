@@ -1,0 +1,41 @@
+# STATUS: APPROVED. G0 approval record for e3d0d1e (v0.9.0-alpha release commit; version string 0.9.0-alpha; 2027-01-01, report 1117).
+# The decision was made by the AI judge of the automated development loop, not by a person.
+# Repository copy written from report 1117 of the working records (not part of this repository); it is NOT a byte-identical copy of an original record.
+# The paths it cites (runs/..., out/..., logs/...) are working records outside this repository.
+# Note: commits made after e3d0d1e, including the one that added this file, were not themselves put through G0.
+
+revision: e3d0d1ebc9e1c98c21142602a52621a166fdeb89 (tag v0.9.0-alpha, annotated; tag object 92e3bd4e2e points to e3d0d1ebc9)
+base: v0.8.0-alpha (5a61b16637)
+run: runs/r1163_auto_release_v0-9-0-alpha (G0 reproduction in a validation copy, RELEASE_CHECKLIST section 3)
+
+G0 results (report 1117 section 1):
+  file list (validation copy of new vs git ls-tree): match
+  environment (env_manifest lines 1-38 vs r478): 8 lines differ; record only by pre-registration (not used for the decision)
+  changed files vs intended-difference list: 63 changed files, all inside the list (out/changed_files.txt)
+  tests/red: difference 0
+  base measurement: measured anew (5a61b1663795-a871619e9e127eee)
+  comparison-tool control (golden: violations 0 on equivalent input, a 1-byte change detected): passed
+  pytest: new passed 1800, skipped 1; base passed 1521, skipped 1; skipped difference 0 (pre-registered 0)
+  pytest with CEA hidden: same set of failures as base (26)
+  golden g1-g8 (version bump 0.8.0-alpha -> 0.9.0-alpha; new with the version reverted vs base): violations=0
+    base vs new as is: violations=24 (record only; ballistics.png, summary.json and summary.txt of each case)
+  run_simulation vs CLI (api_vs_golden): exit 0
+  --version: differs (allowed by pre-registration); --help: differs (allowed)
+  --selftest: exit 0
+  lint (ruff F, set of lines): difference 0
+  census: difference 0
+  G1 probes (g1_cmd_v2.sh, g1_out_compare.py): TOTAL leaves=4869 diffs=11; 4 are paths of the entry file and
+    7 are sha256 / package_tree_digest; difference of numerical leaves 0
+  secret_scan: 0 hits
+
+decision (AI, automatic): approve. Approval record entry 522 (lines 34190 -> 34219).
+  Basis: golden g1-g8 with the version reverted gives violations=0 (out/golden_compare_version_reverted.txt); the other lines as listed above.
+  Not checked by the judge: the text of CHANGELOG.md at e3d0d1ebc9 and the src difference itself were not read directly for
+    this decision; the descriptions in the reports were used as the source.
+  Scope and limits: pass/fail is limited to an environment with CEA; not physical validity, G4a, G4b, G5, real-propellant acceptance, other environments.
+
+release:
+  release branch: release/v0.9.0-alpha (pushed; CI ok)
+  main: CI ok
+  annotated tag: v0.9.0-alpha (object 92e3bd4e2e) -> e3d0d1ebc9 (pushed to origin)
+  GitHub Release: v0.9.0-alpha, pre-release

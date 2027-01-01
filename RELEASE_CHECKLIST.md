@@ -1,8 +1,8 @@
 # Public release checklist
 
-Checklist for publishing a GRIBS release. The current target is v0.9.0-alpha. The latest release recorded here
-is v0.8.0-alpha (tag `v0.8.0-alpha`, commit 5a61b16; the first release after v0.7.0-alpha). The base of
-the comparison is the tag of the release before the target (`v0.8.0-alpha`, 5a61b16); the list of intended differences
+Checklist for publishing a GRIBS release. The latest release recorded here is v0.9.0-alpha (published; tag
+`v0.9.0-alpha`, commit e3d0d1e; G0 record `docs/G0/G0_APPROVAL_e3d0d1e_2027-01-01.txt`). The base of
+the comparison for the next release is the tag of that release (`v0.9.0-alpha`, e3d0d1e); the list of intended differences
 `docs/G0/INTENDED_DIFFS_v0.8.0-alpha.tsv` belongs to v0.8.0-alpha only. The notes on v0.8.0-alpha below are
 the record of that release. Each step that runs tests, changes history or publishes anything
 needs the maintainer's explicit approval.
