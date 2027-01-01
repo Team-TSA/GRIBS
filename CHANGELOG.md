@@ -8,6 +8,7 @@ All notable changes to GRIBS are documented in this file.
 
 - Records after the v0.9.0-alpha release: add `docs/G0/G0_APPROVAL_e3d0d1e_2027-01-01.txt` (G0 approved for `e3d0d1e` by the AI judge of the automated development loop); the G0 statements in `README.md` and the introduction of `RELEASE_CHECKLIST.md` now describe v0.9.0-alpha as published and as the comparison base of the next release. No code, test, golden value or version changes (documentation only; AUTO-20270101-39, ROADMAP 12).
 - Energy mode tests: the expression that the melting-plateau dwell-time tests (f403, f404 in `tests/test_energy_plateau_integration.py`) compare the run against now includes the pressure work of the receding burn surface, `-mdot_burn * p / rho_s`. Only the comparison expression of the tests changes; the product code, computed results and the tolerance (0.02) do not change (AUTO-20270101-42, ROADMAP 10).
+- `MODEL_LIMITATIONS.md` item 8 (H-09): states the decided tolerances of the isochoric-limit and melting-plateau dwell-time acceptance tests, the latent-heat shift at which the dwell-time difference reaches its tolerance and the conditions of the measurements; the closure residual threshold stays provisional (documentation only; AUTO-20270101-44, ROADMAP 11, 10).
 
 ## [v0.9.0-alpha] - 2027-01-01
 
