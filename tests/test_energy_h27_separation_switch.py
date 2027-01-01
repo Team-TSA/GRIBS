@@ -2,13 +2,13 @@
 
 Not a judgement of which is right; a record of what the code does now.  No CEA (synthetic Gas backend), src/ unchanged.
 
-Where the decisions are made (line numbers at the time of writing):
-- closed form: src/gribs/nozzle.py:160 ``if c.use_separation and eps > 1.0 and pe < c.sep_ratio * c.p_a`` then the separated
-  flow (p_sep = sep_ratio p_a, A_eff = eps_sep At, nozzle.py:161-172) and regime = "separated" (nozzle.py:172); thrust at
-  nozzle.py:178.  Reached through nozzle_from_state.nozzle_state_from_chamber.
-- numerical path: src/gribs/energy/numerical_path.py:334 regime = "choked" if ex.choked else "subsonic"; the thrust at :331 uses the
-  full A_e; :341 only computes ``sep`` (the warning record, SEPARATION_WARNING_CODE) when ex.choked and use_separation and
-  eps > 1 and pe < sep_ratio p_a.  No separation branch changes the regime or the thrust.
+Where the decisions are made (by function and step):
+- closed form: src/gribs/nozzle.py, _nozzle_flow, choked branch: ``if c.use_separation and eps > 1.0 and pe < c.sep_ratio * c.p_a``
+  then the separated flow (p_sep = sep_ratio p_a, A_eff = eps_sep At, the separation branch) and regime = "separated" (set in that
+  branch); thrust F in _nozzle_flow after the branch.  Reached through nozzle_from_state.nozzle_state_from_chamber.
+- numerical path: src/gribs/energy/numerical_path.py, NumericalPath._numerical: regime = "choked" if ex.choked else "subsonic"; F uses
+  the full A_e; ``sep`` (the warning record, SEPARATION_WARNING_CODE) is computed when ex.choked and use_separation and eps > 1 and
+  pe < sep_ratio p_a.  By default (numerical_path_separation = false) no separation branch changes the regime or the thrust.
 
 Chamber: T = 3500 K, p_0 = 5e6 Pa, eps = 1.7 (At = 1e-3 m^2), gamma = 1.4, R = Ru/24, Yg = 1, use_separation = True, sep_ratio = 0.4.
 p_a = 2.0e6 Pa (p_e < 0.4 p_a: separating side) and p_a = 1.0e5 Pa (p_e > 0.4 p_a: not separating).
